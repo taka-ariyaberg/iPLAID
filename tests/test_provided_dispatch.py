@@ -77,9 +77,13 @@ def test_newshape_source_layout_routes_to_provided_path(tmp_path):
 
     assert Path(result["paths"]["out_protocol"]).exists()
 
-    # Discriminator: the provided runner returns a slimmer dict than the meta path.
-    assert "stock_summary" not in result
-    assert "preview_df" not in result
+    # Discriminator: the provided runner now returns a contract-complete dict
+    # (same keys as the meta path, so absence-checks no longer distinguish the
+    # paths). The robust signal is the provided path's preflight assessment,
+    # which returns SUCCESS with an EMPTY requirements list, whereas the meta
+    # path's assess_preflight_validation populates `requirements`.
+    assert result["preflight_assessment"]["ok"] is True
+    assert result["preflight_assessment"]["requirements"] == []
 
 
 def test_newshape_rejects_unknown_target_plate(tmp_path):

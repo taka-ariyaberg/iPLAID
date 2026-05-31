@@ -20,7 +20,12 @@ from .download_filenames import build_run_artifact_paths
 # Configuration loading
 REQUIRED_CONFIG_KEYS = [
     "layout_file",
-    "meta_file",
+    # NOTE: `meta_file` is intentionally NOT required. The new-shape provided
+    # (source-of-truth) path carries metadata inside the source-layout CSV and
+    # has no meta file. The actual meta-path requirement is enforced where it
+    # matters: run_pipeline_with_inputs raises if `meta_path` is missing for a
+    # non-new-shape upload, and the CLI's resolve_paths reads config["meta_file"]
+    # only on the meta path (where it is always present).
     "user_name",
     "protocol_name",
     "sourceplate_type",

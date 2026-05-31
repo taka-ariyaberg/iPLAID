@@ -16,7 +16,8 @@ from ..loaders import (
     normalize_meta_df, merge_layout_with_meta,
 )
 from ..solvents import label_key, clean_label, get_solvent_cap_pct
-from ..calculations import remove_leading_zero
+from ..calculations import remove_leading_zero, make_stock_summary
+from ..validators import validate_solvent_normalization
 from ..normalization import (
     enforce_solvent_volume_cap, normalize_solvent_topup, apply_dispenser_increment,
 )
@@ -99,7 +100,7 @@ def run_provided_layout_pipeline(*, root, cfg, layout_path, source_layout_path,
         topup_failures.extend(res.failures)
     raise_if_infeasible(topup_failures)
 
-    _, _, all_rows = build_compound_and_topup_rows(df)
+    compound_rows, topup_rows, all_rows = build_compound_and_topup_rows(df)
 
     src_map = df[["Target Plate", "Target Well", "Source Plate", "Source Well"]].copy()
     topup_src = pd.DataFrame([
@@ -145,7 +146,9 @@ def run_provided_layout_pipeline(*, root, cfg, layout_path, source_layout_path,
     disp.write_liquids(liquid_table_export, paths["out_liquids"])
     imeta_df = build_imeta_dataframe(df, all_rows, cfg)
     imeta_df.to_csv(paths["out_imeta"], index=False)
-    disp.validate_export(paths["out_idot"], protocol_name=str(cfg["protocol_name"]), user_name=str(cfg["user_name"]))
+    preview_df, header_row_idx = disp.validate_export(
+        paths["out_idot"], protocol_name=str(cfg["protocol_name"]), user_name=str(cfg["user_name"])
+    )
 
     source_prep_instructions = None
     if include_source_prep:
@@ -155,11 +158,50 @@ def run_provided_layout_pipeline(*, root, cfg, layout_path, source_layout_path,
             all_rows=all_rows, source_layout_name=Path(source_layout_path).name,
         )
 
+    # Contract parity with the meta path (_run_pipeline_with_resolved_inputs):
+    # jobs.py hard-indexes target_dmso_ul / max_dmso_ul / preflight_assessment /
+    # stock_summary on the SUCCESS path, so the provided runner must return the
+    # full dict shape. Compute these via the same leaf helpers the meta path uses.
+    validated_solvent_summary = validate_solvent_normalization(df)
+    dmso_summary = next(
+        (entry for entry in validated_solvent_summary if str(entry["solventKey"]) == "dmso"),
+        None,
+    )
+    target_dmso_ul = float(dmso_summary["targetSolventUl"]) if dmso_summary else 0.0
+    max_dmso_ul = float(dmso_summary["maxSolventUl"]) if dmso_summary else 0.0
+
+    stock_summary = make_stock_summary(df)
+
+    # The provided path has its own preflight (already passed before we reach
+    # here). Return a minimal SUCCESS assessment shaped like the meta path's
+    # assess_preflight_validation success result. An EMPTY `requirements` list
+    # is the path discriminator vs. the meta path (which populates it).
+    preflight_assessment = {
+        "ok": True,
+        "summary": {},
+        "warnings": [],
+        "blockingIssues": [],
+        "solventFamilies": [],
+        "requirements": [],
+        "capRecommendations": [],
+    }
+
     return {
+        "project_root": root,
         "config": cfg, "paths": paths, "source_specs": source_specs,
-        "df": df, "all_rows": all_rows, "liquid_table": liquid_table,
+        "df": df, "cmpd_info": cmpd_info,
+        "preflight_assessment": preflight_assessment,
+        "stock_summary": stock_summary,
+        "compound_rows": compound_rows, "topup_rows": topup_rows,
+        "all_rows": all_rows, "liquid_table": liquid_table,
         "liquid_table_export": liquid_table_export, "fullprotocol": fullprotocol,
-        "imeta_df": imeta_df, "solvent_caps": solvent_caps, "solvent_summary": solvent_summary,
+        "imeta_df": imeta_df,
+        "preview_df": preview_df, "header_row_idx": header_row_idx,
+        "is_solvent_control_count": int(df["is_solvent_control"].fillna(False).astype(bool).sum()),
+        "solvent_caps": solvent_caps,
+        "solvent_summary": validated_solvent_summary or solvent_summary,
+        "target_dmso_ul": target_dmso_ul, "max_dmso_ul": max_dmso_ul,
+        "source_prep_volumes": None,
         "source_prep_instructions": source_prep_instructions,
         "source_layout_provided": True, "warnings": [], "excluded_compounds": [],
         "excluded_target_wells": [],

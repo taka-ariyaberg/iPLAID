@@ -195,6 +195,9 @@ def apply_dispenser_increment(df, increment_nL: float, *, working_volume_ul=None
         return df
 
     df = df.copy()
+    # Defensive: a masked float back-calc into an int64 CONCuM column raises a
+    # pandas FutureWarning (and eventually an error). Ensure float dtype first.
+    df["CONCuM"] = df["CONCuM"].astype(float)
     vol_nL = df["Volume [uL]"].astype(float) * 1000.0
     rounded_nL = (vol_nL / increment_nL).round() * increment_nL
     df["Volume_nL_unrounded"] = vol_nL
