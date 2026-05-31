@@ -196,3 +196,55 @@ def _summarize_failures(compound, undispensed, stocks, c, hi_nL, result):
                      f'reduce the number of target wells.'),
             required_uL=required, available_uL=available, undispensed_wells=wells,
         ))
+
+
+@dataclass(frozen=True)
+class SolventTopup:
+    target_plate: str
+    target_well: str
+    volume_uL: float  # already-computed top-up amount for this target well
+
+
+def plan_solvent_allocation(solvent, topups, pure_wells, c):
+    """Assign per-target-well solvent top-ups to pure-solvent wells (conc 0).
+
+    Pools across wells (stable order). Enforces per-transfer max (a single
+    top-up above max can't be placed) and cumulative volume. Per-transfer MIN
+    is intentionally NOT enforced — matching the meta path, which lets small
+    normalization top-ups through; increment rounding is applied downstream by
+    the shared apply_dispenser_increment.
+    """
+    result = AllocationResult()
+    ledger = [[s, s.usable_uL] for s in sorted(pure_wells, key=lambda s: _well_sort_key(s.source_well))]
+    undispensed = []
+    for t in sorted(topups, key=lambda t: (t.target_plate, _well_sort_key(t.target_well))):
+        if t.volume_uL * 1000.0 > c.max_nL + 1e-9:
+            undispensed.append(t)
+            continue
+        placed = False
+        for entry in ledger:
+            stock, remaining = entry
+            if remaining + 1e-12 >= t.volume_uL:
+                entry[1] = remaining - t.volume_uL
+                result.assignments.append(Assignment(
+                    target_plate=t.target_plate, target_well=t.target_well,
+                    source_plate=stock.source_plate, source_well=stock.source_well,
+                    stock_mM=0.0, volume_uL=t.volume_uL,
+                ))
+                placed = True
+                break
+        if not placed:
+            undispensed.append(t)
+    if undispensed:
+        required = sum(t.volume_uL for t in undispensed)
+        available = sum(s.usable_uL for s in pure_wells)
+        result.failures.append(CompoundFailure(
+            compound=solvent, kind="insufficient_volume",
+            message=(f'Pure {solvent}: not enough carrier volume for normalization top-ups. '
+                     f'{len(undispensed)} target well(s) need {required:.3f} µL more {solvent}, '
+                     f'but only {available:.3f} µL is loaded in your pure-{solvent} well(s). '
+                     f'Add more {solvent}, or reduce target wells.'),
+            required_uL=required, available_uL=available,
+            undispensed_wells=[t.target_well for t in undispensed],
+        ))
+    return result

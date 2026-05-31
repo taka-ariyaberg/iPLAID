@@ -1,6 +1,7 @@
 import math
 from iplaid.provided_layout.allocation import (
     ProvidedStock, CompoundDemand, Constraints, plan_compound_allocation,
+    SolventTopup, plan_solvent_allocation,
 )
 
 
@@ -65,3 +66,20 @@ def test_insufficient_volume_is_blocked_with_numbers():
     assert f.required_uL is not None and f.available_uL is not None
     assert f.required_uL > f.available_uL
     assert len(f.undispensed_wells) == 2
+
+
+def test_solvent_topup_pools_pure_wells():
+    pure = [ProvidedStock(0.0, "SRC", "H12", usable_uL=5.0),
+            ProvidedStock(0.0, "SRC", "G12", usable_uL=5.0)]
+    topups = [SolventTopup("P1", "B1", 3.0), SolventTopup("P1", "B2", 3.0)]
+    res = plan_solvent_allocation("DMSO", topups, pure, _c(max_nL=40000.0))
+    assert res.failures == []
+    assert sorted(a.source_well for a in res.assignments) == ["G12", "H12"]
+
+
+def test_solvent_topup_insufficient_volume_blocks():
+    pure = [ProvidedStock(0.0, "SRC", "H12", usable_uL=0.5)]
+    topups = [SolventTopup("P1", "B1", 3.0)]
+    res = plan_solvent_allocation("DMSO", topups, pure, _c(max_nL=40000.0))
+    assert len(res.failures) == 1
+    assert res.failures[0].kind == "insufficient_volume"
