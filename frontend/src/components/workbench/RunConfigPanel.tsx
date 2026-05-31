@@ -213,7 +213,7 @@ export function RunConfigPanel({
           field="source_prep_overage_pct"
           value={config.source_prep_overage_pct}
           min={0}
-          step={0.01}
+          step={1}
           onConfigChange={onConfigChange}
         />
 
@@ -231,7 +231,7 @@ export function RunConfigPanel({
           field="source_well_fill_pct"
           value={config.source_well_fill_pct}
           min={0}
-          step={0.01}
+          step={1}
           onConfigChange={onConfigChange}
         />
 

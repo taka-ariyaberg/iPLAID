@@ -48,10 +48,10 @@ def _full_config() -> dict:
         "target_plate_type": "MWP 384",
         "working_volume_ul": 50.0,
         "max_dmso_pct": 0.5,
-        "source_prep_overage_pct": 0.1,
+        "source_prep_overage_pct": 10,
         "min_pipette_volume_uL": 1.0,
         "dilution_solvent": "DMSO",
-        "source_well_fill_pct": 0.8,
+        "source_well_fill_pct": 80,
         "standard_prep_volume_uL": 50,
         "output_timestamp_format": "%y-%m-%d-%H-%M-%S",
     }

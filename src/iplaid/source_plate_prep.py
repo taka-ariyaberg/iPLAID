@@ -563,13 +563,17 @@ def generate_source_plate_prep_instructions(
     grouped_compounds = group_compounds_by_name(volumes_per_compound)
 
     # Generate instructions
+    # source_prep_overage_pct / source_well_fill_pct are stored as percentages
+    # (e.g. 30, 70 — matching their "(%)" UI labels and max_dmso_pct's convention).
+    # generate_instructions works in fractions, so convert at this single boundary;
+    # all downstream math and prep-TXT output are unchanged.
     instructions = generate_instructions(
         grouped_compounds,
         meta,
         dead_volume,
-        config['source_prep_overage_pct'],
+        config['source_prep_overage_pct'] / 100.0,
         config['standard_prep_volume_uL'],
-        config['source_well_fill_pct'],
+        config['source_well_fill_pct'] / 100.0,
         well_capacity
     )
 

@@ -109,9 +109,9 @@ def test_generate_instructions_in_memory_path_produces_txt():
         cfg = {
             "user_name": "u",
             "sourceplate_type": "S.100 Plate",
-            "source_prep_overage_pct": 0.30,
+            "source_prep_overage_pct": 30,
             "standard_prep_volume_uL": 1000.0,
-            "source_well_fill_pct": 0.70,
+            "source_well_fill_pct": 70,
         }
         _, txt = generate_source_plate_prep_instructions(
             output_dir=tmpdir,
