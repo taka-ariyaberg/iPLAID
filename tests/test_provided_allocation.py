@@ -117,3 +117,25 @@ def test_above_max_is_blocked():
     result = plan_compound_allocation("Cpd", demands, stocks, _c(max_nL=40000.0, cap_uL=0.4))
     assert len(result.failures) == 1
     assert result.failures[0].kind == "above_max"
+
+
+import pandas as pd
+from iplaid.provided_layout.allocation import parse_provided_stocks
+
+
+def test_parse_provided_stocks_groups_by_compound_key_with_usable_volume():
+    raw = pd.DataFrame({
+        "cmpdname": ["Dasatinib", "Dasatinib", "DMSO"],
+        "conc_mM": [10.0, 1.0, 0.0],
+        "solvent": ["DMSO", "DMSO", "DMSO"],
+        "source_plate": ["SRC", "SRC", "SRC"],
+        "source_well": ["A1", "A2", "H12"],
+        "volume_uL": [50.0, 50.0, 60.0],
+    })
+    stocks, pure = parse_provided_stocks(raw, dead_volume_uL=3.0)
+    keys = sorted(stocks.keys())
+    assert "dasatinib" in keys
+    das = sorted(stocks["dasatinib"], key=lambda s: s.conc_mM)
+    assert [s.conc_mM for s in das] == [1.0, 10.0]
+    assert das[0].usable_uL == 47.0  # 50 - 3 dead
+    assert "dmso" in pure and pure["dmso"][0].usable_uL == 57.0

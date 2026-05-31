@@ -207,6 +207,32 @@ class SolventTopup:
     volume_uL: float  # already-computed top-up amount for this target well
 
 
+def parse_provided_stocks(layout_df, *, dead_volume_uL):
+    """Split a new-shape source layout into compound stocks and pure-solvent wells.
+
+    Returns (stocks_by_compound_key, pure_by_solvent_key). usable_uL =
+    volume_uL - dead_volume_uL (clamped at 0). Compound rows have conc_mM > 0;
+    pure-solvent rows have conc_mM == 0 (cmpdname == solvent).
+    """
+    from ..solvents import label_key
+
+    stocks_by_compound: dict = {}
+    pure_by_solvent: dict = {}
+    for row in layout_df.itertuples(index=False):
+        usable = max(0.0, float(row.volume_uL) - float(dead_volume_uL))
+        stock = ProvidedStock(
+            conc_mM=float(row.conc_mM),
+            source_plate=str(row.source_plate).strip(),
+            source_well=str(row.source_well).strip(),
+            usable_uL=usable,
+        )
+        if float(row.conc_mM) == 0.0:
+            pure_by_solvent.setdefault(label_key(str(row.solvent)), []).append(stock)
+        else:
+            stocks_by_compound.setdefault(label_key(str(row.cmpdname)), []).append(stock)
+    return stocks_by_compound, pure_by_solvent
+
+
 def plan_solvent_allocation(solvent: str, topups: list, pure_wells: list, c: Constraints) -> AllocationResult:
     """Assign per-target-well solvent top-ups to pure-solvent wells (conc 0).
 
