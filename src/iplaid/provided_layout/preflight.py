@@ -17,10 +17,28 @@ class ProvidedLayoutPreflightError(ValueError):
 
 
 def build_assessment(failures: list) -> dict:
+    # Shape parity with the meta path's PreflightAssessment. The shared frontend
+    # ResultsPage renderer reads assessment.summary.{uniqueCompoundTargets,
+    # solventFamilyCount}, .warnings, .requirements, .capRecommendations,
+    # .solventFamilies UNGUARDED — so every one of those keys must be present or a
+    # blocked provided-layout run crashes the results view. `details` is an extra
+    # field the meta shape lacks; the renderer ignores it, our API consumers use it.
+    n = len(failures)
     return {
-        "ok": len(failures) == 0,
-        "blockingIssueCount": len(failures),
+        "ok": n == 0,
+        "summary": {
+            "compoundRowsChecked": 0,
+            "uniqueCompoundTargets": 0,
+            "solventFamilyCount": 0,
+            "warningCount": 0,
+            "blockingIssueCount": n,
+        },
+        "warnings": [],
+        "blockingIssueCount": n,
         "blockingIssues": [f.message for f in failures],
+        "requirements": [],
+        "capRecommendations": [],
+        "solventFamilies": [],
         "details": [
             {
                 "compound": f.compound,
