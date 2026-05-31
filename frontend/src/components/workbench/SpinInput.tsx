@@ -36,6 +36,16 @@ export function SpinInput({
   const clamp = (n: number) =>
     Math.min(max === Infinity ? n : max, Math.max(min === -Infinity ? n : min, n));
 
+  // Decimal places implied by `step` (0.01 -> 2, 1 -> 0). Stepping accumulates
+  // binary-float error (0.15 + 0.01 -> 0.16000000000000003); snapping the
+  // nudged value to step precision keeps the UI clean (0.16, and 30/31/32).
+  const stepDecimals = (() => {
+    const s = String(step);
+    const dot = s.indexOf(".");
+    return dot === -1 ? 0 : s.length - dot - 1;
+  })();
+  const snap = (n: number) => Number(n.toFixed(stepDecimals));
+
   const commit = (raw: string) => {
     const fallback = min === -Infinity ? 0 : min;
     const parsed = raw === "" ? fallback : Number(raw);
@@ -47,7 +57,7 @@ export function SpinInput({
 
   const nudge = (delta: number) => {
     const current = draft === "" ? (min === -Infinity ? 0 : min) : Number(draft) || 0;
-    const next = clamp(current + delta);
+    const next = clamp(snap(current + delta));
     prevValueRef.current = next;
     setDraft(next === 0 && placeholder ? "" : String(next));
     onChange(next);
