@@ -126,8 +126,12 @@ export function WorkbenchPage() {
   const [loadingBootstrap, setLoadingBootstrap] = useWorkbenchField("loadingBootstrap");
   const [errorMessage, setErrorMessage] = useWorkbenchField("errorMessage");
   // Optional pre-prepared source-plate layout (Liquid Name -> Source Well CSV).
-  // Lives in component state — not persisted across navigation, intentionally.
-  const [sourceLayoutFile, setSourceLayoutFile] = useState<File | null>(null);
+  // Persisted in WorkbenchState (like layoutFile / metaFile) so the uploaded
+  // File survives a run -> results -> back-to-workbench round-trip. Holding it
+  // in local state dropped the File on navigation while its derived state
+  // (config.source_layout_file, solvent_caps_pct) persisted — emptying the
+  // upload zone, disabling re-run, and firing a spurious caps-clear warning.
+  const [sourceLayoutFile, setSourceLayoutFile] = useWorkbenchField("sourceLayoutFile");
   // Validation-error modal for the optional Source plate layout CSV upload.
   // Held separately from the page-level errorMessage banner so the user gets
   // a hard-to-miss popup when the format is wrong (banner can be missed).

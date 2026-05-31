@@ -24,6 +24,12 @@ type WorkbenchState = {
   errorMessage: string | null;
   layoutFile: File | null;
   metaFile: File | null;
+  // Optional pre-prepared source-plate layout CSV. Persisted (like layoutFile /
+  // metaFile) so the uploaded file survives a run -> results -> back-to-workbench
+  // round-trip; otherwise its derived state (config.source_layout_file name,
+  // solvent_caps_pct) would persist while the File itself vanished, breaking
+  // re-run and triggering a spurious "caps will be cleared" warning.
+  sourceLayoutFile: File | null;
   preview: LayoutPreview | null;
   processing: boolean;
   isEditMode: boolean;
@@ -59,6 +65,7 @@ const initialWorkbenchState: WorkbenchState = {
   errorMessage: null,
   layoutFile: null,
   metaFile: null,
+  sourceLayoutFile: null,
   preview: null,
   processing: false,
   isEditMode: false,
