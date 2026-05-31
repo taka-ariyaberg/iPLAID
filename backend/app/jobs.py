@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from src.iplaid.pipeline import run_pipeline_with_inputs
+from src.iplaid.provided_layout.preflight import ProvidedLayoutPreflightError
 from src.iplaid.validators_preflight import PreflightAssessmentError
 
 from .preview import build_layout_preview_from_dataframe, build_layout_preview_from_path, dataframe_to_records
@@ -320,7 +321,7 @@ class JobStore:
                 },
             )
         except Exception as exc:
-            preflight = exc.assessment if isinstance(exc, PreflightAssessmentError) else None
+            preflight = exc.assessment if isinstance(exc, (PreflightAssessmentError, ProvidedLayoutPreflightError)) else None
             self._update_status(
                 job_dir,
                 {
