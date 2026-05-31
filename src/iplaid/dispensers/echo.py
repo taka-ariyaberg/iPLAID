@@ -69,10 +69,24 @@ class EchoDispenser:
         default_target_plate_type="Revvity_384_6007660",
     )
 
+    # Echo 550: droplet ejection is an instrument-global property, independent
+    # of source plate type. 2.5 nL min / 2.5 nL increment, ~5 µL max transfer.
+    # (Echo 525 would be 25 nL — a one-line change here if that model is used.)
+    MIN_DISPENSE_NL = 2.5
+    MAX_DISPENSE_NL = 5000.0
+
     def load_plate_specs(self, project_root: Path) -> dict:
         return json.loads(
             (Path(project_root) / "data" / self.spec.plate_specs_path).read_text()
         )
+
+    def min_dispense_nL(self, source_specs: dict) -> float:
+        """Global for the Echo model; source plate type is irrelevant."""
+        return self.MIN_DISPENSE_NL
+
+    def max_dispense_nL(self, source_specs: dict) -> float:
+        """Global for the Echo model; source plate type is irrelevant."""
+        return self.MAX_DISPENSE_NL
 
     def build_protocol(self, all_rows, liquid_table, *, cfg, source_specs):
         out = pd.DataFrame()

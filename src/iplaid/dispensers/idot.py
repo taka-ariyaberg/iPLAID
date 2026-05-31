@@ -178,6 +178,14 @@ class IDotDispenser:
         import json
         return json.loads((Path(project_root) / "data" / self.spec.plate_specs_path).read_text())
 
+    def min_dispense_nL(self, source_specs: dict) -> float:
+        """Per-plate: orifice size sets the minimum droplet. From the catalog."""
+        return float(source_specs["dispense_min_nL_aq"])
+
+    def max_dispense_nL(self, source_specs: dict) -> float:
+        """Per-plate max single transfer. From the catalog (30 µL for S-series)."""
+        return float(source_specs["dispense_max_nL_aq"])
+
     def build_protocol(self, all_rows, liquid_table, *, cfg, source_specs):
         return build_full_protocol(
             all_rows,

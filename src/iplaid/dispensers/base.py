@@ -38,6 +38,10 @@ class Dispenser(Protocol):
 
     def load_plate_specs(self, project_root: Path) -> dict: ...
 
+    def min_dispense_nL(self, source_specs: dict) -> float: ...
+
+    def max_dispense_nL(self, source_specs: dict) -> float: ...
+
     def build_protocol(
         self,
         all_rows: pd.DataFrame,
