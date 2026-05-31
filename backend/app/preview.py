@@ -177,7 +177,7 @@ def extract_solvent_families(file_name: str, file_bytes: bytes) -> list[dict]:
     ]
 
 
-REQUIRED_LAYOUT_COLUMNS = ["cmpdname", "conc_mM", "solvent", "source_plate", "source_well"]
+REQUIRED_LAYOUT_COLUMNS = ["cmpdname", "conc_mM", "solvent", "source_plate", "source_well", "volume_uL"]
 
 
 def validate_source_layout_upload(file_name: str, file_bytes: bytes) -> dict:
@@ -234,6 +234,15 @@ def validate_source_layout_upload(file_name: str, file_bytes: bytes) -> dict:
             raise ValueError(
                 f"Row {idx}: conc_mM must be >= 0, got {value}."
             )
+
+    # Numeric volume_uL, must be >= 0 (loaded volume per source well).
+    for idx, raw in enumerate(df["volume_uL"], start=1):
+        try:
+            value = float(raw)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Row {idx}: non-numeric volume_uL value {raw!r}.") from exc
+        if value < 0:
+            raise ValueError(f"Row {idx}: volume_uL must be >= 0, got {value}.")
 
     # Well address shape
     for idx, raw in enumerate(df["source_well"].astype(str).str.strip(), start=1):
