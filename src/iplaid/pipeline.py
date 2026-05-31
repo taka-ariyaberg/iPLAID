@@ -159,6 +159,10 @@ def run_pipeline_with_inputs(
             existing_layout_df = layout_raw
 
     if layout_is_new_shape:
+        # Validate target plate before handing off — same chokepoint as meta path.
+        _validate_target_plate_against_catalog(
+            get_dispenser(cfg.get("dispenser", "idot")), cfg, Path(root)
+        )
         # Isolated source-of-truth path: provided plate is the only truth.
         return run_provided_layout_pipeline(
             root=Path(root), cfg=cfg,

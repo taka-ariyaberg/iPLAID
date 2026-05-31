@@ -76,3 +76,22 @@ def test_newshape_source_layout_routes_to_provided_path(tmp_path):
     )
 
     assert Path(result["paths"]["out_protocol"]).exists()
+
+    # Discriminator: the provided runner returns a slimmer dict than the meta path.
+    assert "stock_summary" not in result
+    assert "preview_df" not in result
+
+
+def test_newshape_rejects_unknown_target_plate(tmp_path):
+    layout = pd.DataFrame({"plateID": ["plate_1", "plate_1"], "well": ["B1", "B2"],
+                           "cmpdname": ["Dasatinib", "DMSO"], "CONCuM": [10.0, 0.0]})
+    src = pd.DataFrame({"cmpdname": ["Dasatinib", "DMSO"], "conc_mM": [10.0, 0.0],
+                        "solvent": ["DMSO", "DMSO"], "source_plate": ["SRC", "SRC"],
+                        "source_well": ["A1", "H12"], "volume_uL": [12.0, 12.0]})
+    lp = tmp_path / "layout.csv"; layout.to_csv(lp, index=False)
+    sp = tmp_path / "src.csv"; src.to_csv(sp, index=False)
+    out = tmp_path / "out"; out.mkdir()
+    cfg = _cfg(); cfg["target_plate_type"] = "NOT_A_REAL_PLATE"
+    with pytest.raises(ValueError, match="catalog"):
+        run_pipeline_with_inputs(config=cfg, layout_path=lp, meta_path=None,
+            output_dir=out, source_layout_path=sp, include_source_prep=False)

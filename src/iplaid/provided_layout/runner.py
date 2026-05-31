@@ -5,6 +5,9 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+# Matches the top-up Liquid Name built by build_compound_and_topup_rows in output.py.
+CONTROL_LIQUID_SUFFIX = "][0.0]"
+
 import pandas as pd
 
 from ..io import get_source_plate_spec
@@ -17,7 +20,7 @@ from ..calculations import remove_leading_zero
 from ..normalization import (
     enforce_solvent_volume_cap, normalize_solvent_topup, apply_dispenser_increment,
 )
-from ..output import build_compound_and_topup_rows
+from ..output import build_compound_and_topup_rows, DISPENSE_SORT_BY, DISPENSE_SORT_ASCENDING
 from ..imeta import build_imeta_dataframe
 from ..dispensers import get_dispenser
 from .. import source_plate_prep
@@ -96,7 +99,7 @@ def run_provided_layout_pipeline(*, root, cfg, layout_path, source_layout_path,
         topup_failures.extend(res.failures)
     raise_if_infeasible(topup_failures)
 
-    compound_rows, topup_rows, all_rows = build_compound_and_topup_rows(df)
+    _, _, all_rows = build_compound_and_topup_rows(df)
 
     src_map = df[["Target Plate", "Target Well", "Source Plate", "Source Well"]].copy()
     topup_src = pd.DataFrame([
@@ -106,11 +109,13 @@ def run_provided_layout_pipeline(*, root, cfg, layout_path, source_layout_path,
     ])
 
     def _attach_source(rows):
-        is_topup = rows["Liquid Name"].str.endswith("][0.0]")
+        # matches the top-up Liquid Name built by build_compound_and_topup_rows in output.py
+        is_topup = rows["Liquid Name"].str.endswith(CONTROL_LIQUID_SUFFIX)
         out = rows.copy()
         out["Source Plate"] = ""
         out["Source Well"] = ""
         comp = out.loc[~is_topup].merge(src_map, on=["Target Plate", "Target Well"], how="left", suffixes=("", "_m"))
+        assert len(comp) == int((~is_topup).sum()), "source merge changed row count"
         out.loc[~is_topup, "Source Plate"] = comp["Source Plate_m"].values
         out.loc[~is_topup, "Source Well"] = comp["Source Well_m"].values
         if len(topup_src) and is_topup.any():
@@ -119,14 +124,14 @@ def run_provided_layout_pipeline(*, root, cfg, layout_path, source_layout_path,
             out.loc[is_topup, "Source Well"] = tt["Source Well_m"].values
         return out
 
+    # all_rows drops source columns; re-attach per-row source wells via target-well join.
     all_rows = _attach_source(all_rows)
 
     all_rows[["compound", "stock_str"]] = all_rows["Liquid Name"].str.extract(r"^\[(.*?)\]\[(.*?)\]$")
     all_rows["stock_mM"] = pd.to_numeric(all_rows["stock_str"], errors="raise")
     all_rows["is_control_liquid"] = all_rows["stock_mM"] == 0
     all_rows = all_rows.sort_values(
-        by=["is_control_liquid", "compound", "stock_mM", "Volume [uL]", "Source Well", "Target Plate", "Target Well"],
-        ascending=[False, True, True, True, True, True, True], kind="mergesort",
+        by=DISPENSE_SORT_BY, ascending=DISPENSE_SORT_ASCENDING, kind="mergesort",
     ).reset_index(drop=True)
 
     liquid_table = all_rows[["Liquid Name", "compound", "stock_mM", "is_control_liquid", "Source Plate", "Source Well"]].drop_duplicates().reset_index(drop=True)

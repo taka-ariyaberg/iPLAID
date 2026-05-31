@@ -24,6 +24,12 @@ from .dispensers.idot import (
 from .dispensers.base import SourceLayoutError
 
 
+# Shared so the isolated provided-layout path sorts dispense rows identically
+# (prevents drift if the ordering is ever tweaked).
+DISPENSE_SORT_BY = ["is_control_liquid", "compound", "stock_mM", "Volume [uL]",
+                    "Source Well", "Target Plate", "Target Well"]
+DISPENSE_SORT_ASCENDING = [False, True, True, True, True, True, True]
+
 _SOURCE_WELL_RE = re.compile(r"^([A-Za-z]+)0*(\d+)$")
 
 
@@ -275,8 +281,8 @@ def attach_and_sort_dispense_rows(
     )
 
     all_rows = all_rows.sort_values(
-        by=["is_control_liquid", "compound", "stock_mM", "Volume [uL]", "Source Well", "Target Plate", "Target Well"],
-        ascending=[False, True, True, True, True, True, True],
+        by=DISPENSE_SORT_BY,
+        ascending=DISPENSE_SORT_ASCENDING,
         kind="mergesort"
     ).reset_index(drop=True)
 
@@ -284,6 +290,8 @@ def attach_and_sort_dispense_rows(
 
 
 __all__ = [
+    "DISPENSE_SORT_BY",
+    "DISPENSE_SORT_ASCENDING",
     "build_compound_and_topup_rows",
     "build_liquid_table",
     "attach_and_sort_dispense_rows",

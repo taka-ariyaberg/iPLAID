@@ -130,7 +130,15 @@ def _write_multiconc_new_source_layout(path: Path) -> None:
 
 
 def test_layout_only_matches_meta_plus_legacy_multiconc(tmp_path: Path, baseline_config) -> None:
-    """Multi-concentration per compound — exercises max(conc_mM) derivation."""
+    """Multi-concentration per compound — exercises max(conc_mM) derivation.
+
+    NOTE: equivalence holds here ONLY because baseline_config (iDOT S.100, 50 µL,
+    0.5% DMSO cap) forces a UNIQUE feasible stock per target (1 µM -> 1 mM; 10 µM
+    -> 10 mM). It is NOT a general invariant: the source-of-truth path prefers the
+    LOWEST adequate stock while the meta stockfinder prefers the HIGHEST, so under a
+    looser cap (overlapping feasible windows) the two paths intentionally diverge.
+    This test guards the constrained-config convergence, not path equivalence.
+    """
     legacy_dir = tmp_path / "legacy"; legacy_dir.mkdir()
     new_dir    = tmp_path / "new";    new_dir.mkdir()
     out_legacy = tmp_path / "out_legacy"; out_legacy.mkdir()
