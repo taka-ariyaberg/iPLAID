@@ -141,6 +141,14 @@ export function RunConfigPanel({
                   <span className="config-upload-zone-title">
                     {sourceLayoutFile ? sourceLayoutFile.name : "Upload layout CSV"}
                   </span>
+                  {!sourceLayoutFile && (
+                    <span
+                      className="config-upload-zone-hint"
+                      title="volume_uL = µL loaded in each source well (used to check there's enough; dead volume is subtracted automatically)"
+                    >
+                      Columns: cmpdname, conc_mM, solvent, source_plate, source_well, volume_uL
+                    </span>
+                  )}
                 </div>
               </label>
               <input

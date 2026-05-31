@@ -252,6 +252,14 @@
   text-overflow: ellipsis;
 }
 
+.config-upload-zone-hint {
+  font-size: 0.72rem;
+  color: var(--icell-text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .config-upload-zone-right {
   display: flex;
   align-items: center;
