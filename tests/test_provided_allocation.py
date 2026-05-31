@@ -34,3 +34,34 @@ def test_pooling_across_same_conc_wells():
     assert result.failures == []
     wells = sorted(a.source_well for a in result.assignments)
     assert wells == ["A1", "A2"]
+
+
+def test_escalates_to_higher_conc_when_low_runs_dry():
+    stocks = [
+        ProvidedStock(1.0, "SRC", "A1", usable_uL=0.05),
+        ProvidedStock(10.0, "SRC", "A2", usable_uL=50.0),
+    ]
+    demands = [CompoundDemand("P1", "B1", 100.0)]
+    result = plan_compound_allocation("Cpd", demands, stocks, _c(max_nL=40000.0, cap_uL=40.0))
+    assert result.failures == []
+    assert result.assignments[0].stock_mM == 10.0
+
+
+def test_below_min_droplet_is_blocked():
+    stocks = [ProvidedStock(100.0, "SRC", "A1", usable_uL=50.0)]
+    demands = [CompoundDemand("P1", "B1", 1.0)]
+    result = plan_compound_allocation("Cpd", demands, stocks, _c())
+    assert len(result.failures) == 1
+    assert result.failures[0].kind == "below_min"
+
+
+def test_insufficient_volume_is_blocked_with_numbers():
+    stocks = [ProvidedStock(10.0, "SRC", "A1", usable_uL=0.1)]
+    demands = [CompoundDemand("P1", "B1", 750.0), CompoundDemand("P1", "B2", 750.0)]
+    result = plan_compound_allocation("Cpd", demands, stocks, _c(max_nL=40000.0, cap_uL=40.0))
+    assert len(result.failures) == 1
+    f = result.failures[0]
+    assert f.kind == "insufficient_volume"
+    assert f.required_uL is not None and f.available_uL is not None
+    assert f.required_uL > f.available_uL
+    assert len(f.undispensed_wells) == 2

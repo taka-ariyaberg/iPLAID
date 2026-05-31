@@ -130,7 +130,69 @@ def plan_compound_allocation(compound, demands, stocks, c):
 
 
 def _summarize_failures(compound, undispensed, stocks, c, hi_nL, result):
-    result.failures.append(CompoundFailure(
-        compound=compound, kind="insufficient_volume",
-        message="placeholder", undispensed_wells=[d.target_well for d, _ in undispensed],
-    ))
+    """Classify why demands could not be placed and emit user-facing failures.
+
+    Two disjoint buckets:
+      - per-transfer infeasible (no concentration lands the rounded volume in
+        [min, hi]): 'below_min' if even the highest conc is too small, else
+        'above_max'.
+      - per-transfer feasible somewhere, but no well had remaining volume:
+        'insufficient_volume', with required vs available numbers.
+    """
+    concs = sorted({s.conc_mM for s in stocks})
+    highest = concs[-1] if concs else 0.0
+    lowest = concs[0] if concs else 0.0
+
+    below_min, above_max, volume_short = [], [], []
+    for demand, any_tier_feasible in undispensed:
+        if any_tier_feasible:
+            volume_short.append(demand)
+        else:
+            v_high = _round_nL(_transfer_nL(demand.target_conc_uM, c.final_volume_uL, highest), c.increment_nL) if highest else 0.0
+            if v_high < c.min_nL:
+                below_min.append(demand)
+            else:
+                above_max.append(demand)
+
+    if below_min:
+        wells = [d.target_well for d in below_min]
+        result.failures.append(CompoundFailure(
+            compound=compound, kind="below_min",
+            message=(f'{compound}: target concentration too low to dispense from your '
+                     f'provided stock(s). Even your highest stock ({highest:g} mM) needs '
+                     f'< {c.min_nL:g} nL per well — below the dispenser minimum. '
+                     f'{len(wells)} target well(s) affected. Provide a lower-concentration '
+                     f'stock or raise the target.'),
+            undispensed_wells=wells,
+        ))
+    if above_max:
+        wells = [d.target_well for d in above_max]
+        result.failures.append(CompoundFailure(
+            compound=compound, kind="above_max",
+            message=(f'{compound}: target requires more volume than allowed even from your '
+                     f'lowest stock ({lowest:g} mM) — exceeds the dispenser max / solvent cap. '
+                     f'{len(wells)} target well(s) affected. Provide a higher-concentration '
+                     f'stock or raise the solvent cap.'),
+            undispensed_wells=wells,
+        ))
+    if volume_short:
+        required = 0.0
+        for d in volume_short:
+            best = None
+            for conc in concs:
+                v_nL = _round_nL(_transfer_nL(d.target_conc_uM, c.final_volume_uL, conc), c.increment_nL)
+                if c.min_nL <= v_nL <= hi_nL:
+                    best = v_nL / 1000.0  # ascending loop -> last feasible is smallest volume
+            if best is not None:
+                required += best
+        available = sum(s.usable_uL for s in stocks)
+        wells = [d.target_well for d in volume_short]
+        result.failures.append(CompoundFailure(
+            compound=compound, kind="insufficient_volume",
+            message=(f'{compound}: not enough volume in your source wells. '
+                     f'{len(wells)} target well(s) could not be filled; they need at least '
+                     f'{required:.3f} µL more of {compound}, but only {available:.3f} µL total '
+                     f'is loaded across its wells. Add more volume to the source plate, or '
+                     f'reduce the number of target wells.'),
+            required_uL=required, available_uL=available, undispensed_wells=wells,
+        ))
