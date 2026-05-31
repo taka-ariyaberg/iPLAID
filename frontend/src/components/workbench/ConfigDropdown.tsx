@@ -7,6 +7,7 @@ type ConfigDropdownProps = {
   options: ConfigDropdownOption[];
   onChange: (value: string) => void;
   ariaLabel?: string;
+  placeholder?: string;
 };
 
 /**
@@ -15,7 +16,7 @@ type ConfigDropdownProps = {
  * styled list (matches the rest of the dark UI) rather than the OS popover
  * that Safari/Chrome render on macOS.
  */
-export function ConfigDropdown({ value, options, onChange, ariaLabel }: ConfigDropdownProps) {
+export function ConfigDropdown({ value, options, onChange, ariaLabel, placeholder }: ConfigDropdownProps) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -38,6 +39,9 @@ export function ConfigDropdown({ value, options, onChange, ariaLabel }: ConfigDr
   }, [open]);
 
   const selected = options.find((o) => o.value === value);
+  // Show grayed placeholder text when nothing is selectable/selected (e.g. the
+  // Solvent field before any meta source provides solvent families).
+  const showPlaceholder = !selected && !value && !!placeholder;
 
   return (
     <div className={`config-dropdown${open ? " is-open" : ""}`} ref={wrapperRef}>
@@ -49,8 +53,8 @@ export function ConfigDropdown({ value, options, onChange, ariaLabel }: ConfigDr
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="config-dropdown-trigger-label">
-          {selected?.label ?? value}
+        <span className={`config-dropdown-trigger-label${showPlaceholder ? " is-placeholder" : ""}`}>
+          {showPlaceholder ? placeholder : (selected?.label ?? value)}
         </span>
         <svg
           className="config-dropdown-chevron"

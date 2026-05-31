@@ -169,12 +169,14 @@ export function WorkbenchPage() {
   const [metaSource, setMetaSource] = useWorkbenchField("metaSource");
 
   // ----- conflict warning state -----
-  const [conflictWarning, setConflictWarning] = useState<{ message: string; onConfirm: () => void } | null>(null);
+  const [conflictWarning, setConflictWarning] = useState<{ message: string; onConfirm: () => void; confirmLabel?: string; cancelLabel?: string } | null>(null);
   // pending files held while waiting for user confirmation
   const pendingLayoutFileRef = useRef<File | null>(null);
   const pendingMetaFileRef   = useRef<File | null>(null);
   const pendingNewMetaRef = useRef<{ file: File; source: "upload" | "created"; rows?: MetaCompoundRow[] } | null>(null);
   const pendingNewSourceLayoutRef = useRef<File | null>(null);
+  // dispenser / source-plate-type change held while confirming source-layout discard
+  const pendingConfigChangeRef = useRef<{ field: keyof RunConfig; value: string } | null>(null);
 
   // ----- design mode -----
   const [designActive, setDesignActive] = useWorkbenchField("designActive");
@@ -330,6 +332,7 @@ export function WorkbenchPage() {
     pendingMetaFileRef.current = null;
     pendingNewMetaRef.current = null;
     pendingNewSourceLayoutRef.current = null;
+    pendingConfigChangeRef.current = null;
     setConflictWarning(null);
   }
 
@@ -514,8 +517,40 @@ export function WorkbenchPage() {
   }
 
   function handleConfigChange(field: keyof RunConfig, value: string) {
+    // Switching dispenser or source-plate type discards a staged source layout:
+    // source-plate geometry is dispenser/plate-type-specific (iDOT 96-well 8×12,
+    // Echo 384/1536-well), so a layout uploaded for one can't carry over. The
+    // source layout is also the source of the per-solvent caps, so discarding it
+    // resets those caps too. When a layout is staged, confirm this loss first
+    // (same pattern as meta swaps) rather than silently dropping it + firing a
+    // misleading after-the-fact notice.
+    if ((field === "dispenser" || field === "sourceplate_type") && sourceLayoutFile) {
+      pendingConfigChangeRef.current = { field, value };
+      setConflictWarning({
+        message:
+          field === "dispenser"
+            ? "Switching the dispenser will discard your uploaded source plate layout and reset the per-solvent caps derived from it. Source-plate geometry differs between dispensers (iDOT 96-well, Echo 384/1536-well), so the layout can't carry over — you'll need to upload one for the new dispenser."
+            : "Changing the source plate type will discard your uploaded source plate layout and reset the per-solvent caps derived from it. The well grid differs, so the layout can't carry over — you'll need to upload one for the new plate type.",
+        confirmLabel: "Discard & switch",
+        cancelLabel: "Keep layout",
+        onConfirm: () => {
+          const pending = pendingConfigChangeRef.current;
+          pendingConfigChangeRef.current = null;
+          setConflictWarning(null);
+          if (pending) applyConfigChange(pending.field, pending.value);
+        },
+      });
+      return;
+    }
+    applyConfigChange(field, value);
+  }
+
+  function applyConfigChange(field: keyof RunConfig, value: string) {
     if (field === "dispenser" || field === "sourceplate_type") {
-      if (sourceLayoutFile) void rebuildSolventCaps(null);
+      // Discard the geometry-invalid source layout and reset the solvent caps it
+      // produced (silent: the confirmation popout already disclosed both losses,
+      // so the post-hoc "solvent file was removed" notice would be redundant).
+      if (sourceLayoutFile) void rebuildSolventCaps(null, { silent: true });
       setSourceLayoutFile(null);
     }
     if (field === "dispenser" && bootstrap) {
@@ -811,6 +846,8 @@ export function WorkbenchPage() {
           message={conflictWarning.message}
           onConfirm={conflictWarning.onConfirm}
           onCancel={dismissConflictWarning}
+          confirmLabel={conflictWarning.confirmLabel}
+          cancelLabel={conflictWarning.cancelLabel}
         />
       )}
 

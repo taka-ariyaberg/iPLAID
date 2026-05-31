@@ -180,6 +180,7 @@ export function RunConfigPanel({
             value={selectedSolventKey}
             options={solventFamilies.map((f) => ({ value: f.solventKey, label: f.solvent }))}
             onChange={onSelectedSolventChange}
+            placeholder="Awaiting meta source"
           />
         </div>
 

@@ -99,6 +99,11 @@
   text-overflow: ellipsis;
 }
 
+.config-dropdown-trigger-label.is-placeholder {
+  color: var(--icell-text-dim);
+  font-style: italic;
+}
+
 .config-dropdown-chevron {
   flex-shrink: 0;
   width: 14px;
