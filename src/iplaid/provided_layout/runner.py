@@ -11,6 +11,7 @@ CONTROL_LIQUID_SUFFIX = "][0.0]"
 import pandas as pd
 
 from ..io import get_source_plate_spec
+from ..download_filenames import build_source_prep_output_path
 from ..loaders import (
     load_layout_csv, normalize_layout_df, derive_meta_from_source_layout,
     normalize_meta_df, merge_layout_with_meta,
@@ -151,12 +152,25 @@ def run_provided_layout_pipeline(*, root, cfg, layout_path, source_layout_path,
     )
 
     source_prep_instructions = None
+    paths["out_source_prep"] = None
     if include_source_prep:
         legacy_layout = all_rows[["Liquid Name", "Source Plate", "Source Well"]].drop_duplicates()
         _, source_prep_instructions = source_plate_prep.generate_existing_source_plate_summary(
             config=cfg, source_layout=legacy_layout, liquid_table=liquid_table,
             all_rows=all_rows, source_layout_name=Path(source_layout_path).name,
         )
+        # Write the source-plate SUMMARY to disk and register it as a downloadable
+        # artifact, exactly like the meta path — otherwise jobs.py (which builds the
+        # download list from paths["out_source_prep"]) silently omits it.
+        prep_outfile = build_source_prep_output_path(
+            Path(paths["out_idot"]).parent,
+            cfg,
+            timestamp=str(paths.get("run_timestamp", "")),
+            source_layout_provided=True,
+        )
+        with open(prep_outfile, "w", encoding="utf-8") as f:
+            f.write(source_prep_instructions)
+        paths["out_source_prep"] = prep_outfile
 
     # Contract parity with the meta path (_run_pipeline_with_resolved_inputs):
     # jobs.py hard-indexes target_dmso_ul / max_dmso_ul / preflight_assessment /
