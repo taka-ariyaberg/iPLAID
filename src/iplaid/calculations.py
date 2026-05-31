@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from .solvents import clean_label, get_solvent_cap_pct
+from .validators_preflight import get_min_pipette_volume_nl
 from .wells import compact_well_name
 
 
@@ -106,7 +107,7 @@ def stockfinder(
             for x in range(int(np.ceil(np.log10(highest_stock_mM / lowest_stock_mM))) + 1)
         ]
 
-        MinV1_nl = 30 if sourceplate_type == "S.200" else 8
+        MinV1_nl = get_min_pipette_volume_nl(sourceplate_type)
 
         MaxV1_nl = (dmso_percmax / 100) * (V2_ul * 1000)
 
@@ -187,7 +188,7 @@ def assign_stock_concentrations(
     df = df.copy()
     
     # Determine minimum pipette volume based on plate type
-    min_pipette_nl = 30 if sourceplate_type == "S.200" else 8
+    min_pipette_nl = get_min_pipette_volume_nl(sourceplate_type)
     # Track failures for diagnostic reporting
     failed_rows = []
 

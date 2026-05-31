@@ -30,7 +30,14 @@ class PreflightAssessmentError(ValueError):
 
 
 def get_min_pipette_volume_nl(sourceplate_type: str) -> float:
-    """Get minimum pipette volume for source plate type in nanoliters."""
+    """Minimum pipette volume (nL) for a source plate type.
+
+    Single source of truth for the meta path. iDOT S.200 = 30 nL; all other
+    iDOT/Echo source plates default to 8 nL (the historical meta-path value —
+    intentionally preserved so meta goldens stay byte-identical). The
+    source-of-truth path does NOT use this; it resolves limits via
+    Dispenser.min_dispense_nL(source_specs) from the catalog.
+    """
     return 30.0 if sourceplate_type == "S.200" else 8.0
 
 

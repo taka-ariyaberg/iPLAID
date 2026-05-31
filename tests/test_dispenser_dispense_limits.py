@@ -40,3 +40,12 @@ def test_echo_min_max_is_global_ignores_plate():
     assert disp.min_dispense_nL(pp) == 2.5
     assert disp.max_dispense_nL(ldv) == 5000.0
     assert disp.max_dispense_nL(pp) == 5000.0
+
+
+from iplaid.validators_preflight import get_min_pipette_volume_nl
+
+
+def test_preflight_min_pipette_matches_catalog_for_idot():
+    assert get_min_pipette_volume_nl("S.200") == 30.0
+    assert get_min_pipette_volume_nl("S.100 Plate") == 8.0
+    assert get_min_pipette_volume_nl("S.60 Plate") == 8.0
