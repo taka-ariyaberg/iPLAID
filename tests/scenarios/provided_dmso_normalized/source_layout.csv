@@ -1,4 +1,4 @@
-cmpdname,conc_mM,solvent,source_plate,source_well,volume_uL
-Dasatinib,10,DMSO,SRC,A1,12
-Imatinib,10,DMSO,SRC,A2,12
-DMSO,0,DMSO,SRC,H12,50
+source_plate,source_well,cmpdname,solvent,conc_mM,volume_uL
+SRC,A1,Dasatinib,DMSO,10,12
+SRC,A2,Imatinib,DMSO,10,12
+SRC,H12,DMSO,DMSO,0,50

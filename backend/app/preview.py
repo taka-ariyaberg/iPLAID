@@ -177,7 +177,10 @@ def extract_solvent_families(file_name: str, file_bytes: bytes) -> list[dict]:
     ]
 
 
-REQUIRED_LAYOUT_COLUMNS = ["cmpdname", "conc_mM", "solvent", "source_plate", "source_well", "volume_uL"]
+# Logical order: location (plate, well) -> liquid identity (compound, solvent)
+# -> quantities (concentration, loaded volume). Parsing is by column name, so
+# this order is for human readability / the canonical example layout.
+REQUIRED_LAYOUT_COLUMNS = ["source_plate", "source_well", "cmpdname", "solvent", "conc_mM", "volume_uL"]
 
 
 def validate_source_layout_upload(file_name: str, file_bytes: bytes) -> dict:
