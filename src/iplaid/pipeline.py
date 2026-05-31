@@ -46,6 +46,7 @@ from .dispensers import get_dispenser
 from .validators_preflight import PreflightAssessmentError, run_preflight_validation
 from . import source_plate_prep
 from .imeta import build_imeta_dataframe
+from .provided_layout.runner import run_provided_layout_pipeline
 
 # Columns that unambiguously identify the new self-contained source-layout shape.
 # A CSV possessing all four is treated as new-shape; anything else falls through
@@ -156,6 +157,16 @@ def run_pipeline_with_inputs(
             # Legacy 3-column upload (only used by tests / programmatic callers
             # passing the old shape alongside an explicit meta_path).
             existing_layout_df = layout_raw
+
+    if layout_is_new_shape:
+        # Isolated source-of-truth path: provided plate is the only truth.
+        return run_provided_layout_pipeline(
+            root=Path(root), cfg=cfg,
+            layout_path=explicit_layout_path,
+            source_layout_path=Path(source_layout_path),
+            output_paths=output_paths,
+            include_source_prep=include_source_prep,
+        )
 
     return _run_pipeline_with_resolved_inputs(
         root=Path(root),

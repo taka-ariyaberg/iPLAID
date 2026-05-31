@@ -36,8 +36,8 @@ def _write_old_format_source_layout(path: Path) -> None:
 
 def _write_new_format_source_layout(path: Path) -> None:
     pd.DataFrame([
-        {"cmpdname": "Dasatinib", "conc_mM": 1.0, "solvent": "DMSO", "source_plate": "P1", "source_well": "A1"},
-        {"cmpdname": "DMSO",      "conc_mM": 0.0, "solvent": "DMSO", "source_plate": "P1", "source_well": "B1"},
+        {"cmpdname": "Dasatinib", "conc_mM": 1.0, "solvent": "DMSO", "source_plate": "P1", "source_well": "A1", "volume_uL": 12.0},
+        {"cmpdname": "DMSO",      "conc_mM": 0.0, "solvent": "DMSO", "source_plate": "P1", "source_well": "B1", "volume_uL": 12.0},
     ]).to_csv(path, index=False)
 
 
@@ -123,9 +123,9 @@ def _write_multiconc_old_source_layout(path: Path) -> None:
 
 def _write_multiconc_new_source_layout(path: Path) -> None:
     pd.DataFrame([
-        {"cmpdname": "Dasatinib", "conc_mM": 1.0,  "solvent": "DMSO", "source_plate": "P1", "source_well": "A1"},
-        {"cmpdname": "Dasatinib", "conc_mM": 10.0, "solvent": "DMSO", "source_plate": "P1", "source_well": "B1"},
-        {"cmpdname": "DMSO",      "conc_mM": 0.0,  "solvent": "DMSO", "source_plate": "P1", "source_well": "C1"},
+        {"cmpdname": "Dasatinib", "conc_mM": 1.0,  "solvent": "DMSO", "source_plate": "P1", "source_well": "A1", "volume_uL": 12.0},
+        {"cmpdname": "Dasatinib", "conc_mM": 10.0, "solvent": "DMSO", "source_plate": "P1", "source_well": "B1", "volume_uL": 12.0},
+        {"cmpdname": "DMSO",      "conc_mM": 0.0,  "solvent": "DMSO", "source_plate": "P1", "source_well": "C1", "volume_uL": 12.0},
     ]).to_csv(path, index=False)
 
 
