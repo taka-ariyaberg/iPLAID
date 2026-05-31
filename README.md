@@ -23,6 +23,7 @@ This repository now has one supported setup path for new machines: **Docker**.
 - `src/plaid_core/`: the bundled plate-layout design engine used by the web designer.
 - `backend/`: FastAPI backend for the web workbench.
 - `frontend/`: React frontend that is built and served by the backend in Docker.
+- `agents/`: repo-level agent backbones. `agents/lana/` holds the deterministic generator/validator that builds the iPLAID input CSVs from a vendor compound-library file + a target-compounds file (see [Agents](#agents)).
 
 ## Supported setup
 
@@ -178,17 +179,18 @@ Internally, the design solver still receives these solvent entries as PLAID_Core
 
 ### Source plate layout CSV (optional)
 
-If you have a predesigned source plate, upload a layout CSV instead of metadata — it is a superset and supersedes the metadata file (the two are mutually exclusive). Required columns:
+If you have a predesigned source plate, upload a layout CSV instead of metadata — it is a superset and supersedes the metadata file (the two are mutually exclusive). Required columns, in logical order (location → liquid identity → quantities):
 
 | Column | Meaning |
 |--------|---------|
-| `cmpdname` | Compound name; must match the layout compound names exactly |
-| `conc_mM` | Stock concentration in this source well, in mM |
-| `solvent` | Solvent family for that compound; must be consistent across all rows of the same compound |
 | `source_plate` | Source plate identifier |
 | `source_well` | Well address on the source plate (e.g. `A1`, `B01`) |
+| `cmpdname` | Compound name; must match the layout compound names exactly |
+| `solvent` | Solvent family for that compound; must be consistent across all rows of the same compound |
+| `conc_mM` | Stock concentration in this source well, in mM (`>= 0`) |
+| `volume_uL` | Loaded volume in this source well, in µL (`>= 0`) |
 
-Solvent-control wells are rows where `cmpdname == solvent` and `conc_mM == 0`. iPLAID derives `highest_stock_mM` per compound as `max(conc_mM)` across its rows, then runs the same downstream pipeline. Examples are under `inputs/source_plate_layout/`.
+Solvent-control wells are rows where `cmpdname == solvent` and `conc_mM == 0`; compound rows must have `conc_mM > 0`. iPLAID derives `highest_stock_mM` per compound as `max(conc_mM)` across its rows, then runs the same downstream pipeline. Examples are under `inputs/source_plate_layout/` (`echo_384ldv_source_plate_layout_example.csv`, `idot_s100_source_plate_layout_example.csv`).
 
 ## Configuration
 
@@ -321,7 +323,7 @@ To add a 384-well plate not in the catalog above, append a new entry to [`data/e
 2. Upload a layout CSV.
 3. Upload a metadata CSV, or build one with the metadata creator.
 4. Inspect the previewed plate map.
-5. Adjust run settings: pick the **Dispenser** (iDOT / Echo), the **Source plate type** for that dispenser, and optionally upload a **Source plate layout** CSV (`cmpdname, conc_mM, solvent, source_plate, source_well`). When uploaded, it replaces the metadata file (mutual exclusion — the workbench prompts before swapping). The upload is validated immediately; invalid CSVs trigger a popup warning and the field stays empty.
+5. Adjust run settings: pick the **Dispenser** (iDOT / Echo), the **Source plate type** for that dispenser, and optionally upload a **Source plate layout** CSV (`source_plate, source_well, cmpdname, solvent, conc_mM, volume_uL`). When uploaded, it replaces the metadata file (mutual exclusion — the workbench prompts before swapping). The upload is validated immediately; invalid CSVs trigger a popup warning and the field stays empty.
 6. Submit the run.
 7. Review results and download the dispenser-specific protocol CSV, liquids map CSV, iMETA CSV, and either the source-prep TXT or the source-plate summary TXT.
 
@@ -412,6 +414,8 @@ All endpoints are served by the FastAPI app in `backend/app/main.py`.
 
 ```text
 iPLAID/
+├── agents/
+│   └── lana/        # generator/validator backbone for building iPLAID input CSVs
 ├── backend/
 ├── config/
 ├── data/
@@ -444,6 +448,20 @@ Key files:
 - `backend/app/main.py`: API routes and frontend serving
 - `frontend/src/services/apiClient.ts`: frontend API wiring
 - `tests/scenarios/{idot,echo}_{basic,with_layout}/`, `tests/scenarios/tier2_scatter/`, `tests/scenarios/tier3_exclusion/`: input fixtures + expected outputs for the six end-to-end pipeline scenarios
+
+## Agents
+
+`agents/` holds repo-level agent backbones — deterministic, version-controlled scripts that a Claude Code agent drives. They are not part of the runtime web app or pipeline.
+
+### lana
+
+`agents/lana/` builds the iPLAID input CSVs (source plate layout, metadata, PLAID feeder, and a `raw_meta` master) from a vendor compound-library file (any format) plus a target-compounds file. The design follows a workflow pattern: a model normalizes the messy inputs into two fixed-schema intermediates, then a deterministic engine generates the CSVs and gates handover on validation.
+
+- `agents/lana/generate.py`: turns the normalized intermediates + a `runspec.json` into the four output CSVs. Exact, no improvisation.
+- `agents/lana/validate.py`: gates handover by running iPLAID's real validators (`validate_source_layout_upload`, `normalize_meta_df`) plus design invariants (per-class balance, replicate uniformity, well budget, comma-free names, no duplicate wells). Run it with the repo importable (e.g. the `iplaid-test` image, `PYTHONPATH=/repo`).
+- `agents/lana/references/schemas.md`: the contract — intermediate/output schemas, the CAS → InChIKey → name join, the canonicalization rule, and the edge cases handled.
+
+Driven interactively via the `/lana` command (design intake + experiment plan) which dispatches the `lana` subagent (`.claude/agents/lana.md`) for normalization, generation, and validation.
 
 ## Troubleshooting
 
