@@ -83,3 +83,37 @@ def test_solvent_topup_insufficient_volume_blocks():
     res = plan_solvent_allocation("DMSO", topups, pure, _c(max_nL=40000.0))
     assert len(res.failures) == 1
     assert res.failures[0].kind == "insufficient_volume"
+
+
+# Fix A — remaining volume reported after partial fill
+def test_insufficient_volume_reports_remaining_after_partial_fill():
+    # One well with exactly enough for ONE of two demands; the second fails.
+    stocks = [ProvidedStock(10.0, "SRC", "A1", usable_uL=3.0)]
+    demands = [CompoundDemand("P1", "B1", 750.0), CompoundDemand("P1", "B2", 750.0)]
+    result = plan_compound_allocation("Cpd", demands, stocks, _c(max_nL=40000.0, cap_uL=40.0))
+    assert len(result.assignments) == 1            # first demand placed (3 µL)
+    assert len(result.failures) == 1
+    f = result.failures[0]
+    assert f.kind == "insufficient_volume"
+    assert f.available_uL == 0.0                   # remaining, not the original 3.0
+    assert f.required_uL > f.available_uL
+
+
+# Fix B — solvent top-up above-max must be its own failure kind
+def test_solvent_topup_above_max_is_classified_correctly():
+    pure = [ProvidedStock(0.0, "SRC", "H12", usable_uL=100.0)]
+    topups = [SolventTopup("P1", "B1", 6.0)]  # 6 µL = 6000 nL > 5000 nL max
+    res = plan_solvent_allocation("DMSO", topups, pure, _c(max_nL=5000.0))
+    assert len(res.failures) == 1
+    assert res.failures[0].kind == "above_max"
+
+
+# Fix C — compound above_max coverage
+def test_above_max_is_blocked():
+    # Only a low stock; target needs more volume than the cap allows even at lowest conc.
+    stocks = [ProvidedStock(1.0, "SRC", "A1", usable_uL=50.0)]
+    # target 1000 µM, 40 µL, 1 mM -> V = 1000*40/1 = 40000 nL; cap_uL=0.4 -> hi=400 nL
+    demands = [CompoundDemand("P1", "B1", 1000.0)]
+    result = plan_compound_allocation("Cpd", demands, stocks, _c(max_nL=40000.0, cap_uL=0.4))
+    assert len(result.failures) == 1
+    assert result.failures[0].kind == "above_max"
