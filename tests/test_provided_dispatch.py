@@ -21,7 +21,7 @@ def _cfg():
     base.update(
         {
             "dispenser": "echo",
-            "sourceplate_type": "384LDV",
+            "sourceplate_type": "384LDV_DMSO",
             "target_plate_type": "Revvity_384_6007660",
             "protocol_name": "PROVDISPATCH",
             "working_volume_ul": 40,

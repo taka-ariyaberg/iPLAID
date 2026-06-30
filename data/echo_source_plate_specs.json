@@ -1,17 +1,5 @@
 {
-  "384PP": {
-    "wells": 384,
-    "rows": 16,
-    "cols": 24,
-    "dispense_min_nL_aq": 2.5,
-    "dispense_max_nL_aq": null,
-    "dead_volume_uL_aq_lt": 15,
-    "effective_reservoir_uL": 65,
-    "x_offset": 1050,
-    "y_offset": -1050,
-    "notes": "Echo Qualified 384-well polypropylene source. DMSO compatible. Beckman 001-14555/14615/14618. Echo 550 compatible (uses 384PP insert)."
-  },
-  "384LDV": {
+  "384LDV_DMSO": {
     "wells": 384,
     "rows": 16,
     "cols": 24,
@@ -21,9 +9,93 @@
     "effective_reservoir_uL": 12,
     "x_offset": 1050,
     "y_offset": -1050,
-    "notes": "Echo Qualified 384-well low dead volume (cyclic olefin copolymer). DMSO working volume 3-12 uL. Beckman 001-12782/16128/6025. Echo 550 compatible (uses 384LDV/1536LDV insert). X/Y offsets match legacy Echo repo 384-source protocols; dead volume was not present there."
+    "notes": "Echo Qualified 384-well low dead volume (cyclic olefin copolymer), DMSO fluid class. DMSO working volume 3-12 uL. Beckman 001-12782/16128/6025. Echo 550 compatible (uses 384LDV/1536LDV insert). X/Y offsets match legacy Echo repo 384-source protocols. Default Echo source plate type."
   },
-  "1536LDV": {
+  "384LDV_AQ_B2": {
+    "wells": 384,
+    "rows": 16,
+    "cols": 24,
+    "dispense_min_nL_aq": 2.5,
+    "dispense_max_nL_aq": 12000,
+    "dead_volume_uL_aq_lt": 3,
+    "effective_reservoir_uL": 12,
+    "x_offset": 1050,
+    "y_offset": -1050,
+    "notes": "Echo Qualified 384-well low dead volume (cyclic olefin copolymer), aqueous fluid class AQ_B2. Geometry/offsets shared with the 384LDV family; dead volume and reservoir inherited from the DMSO variant and not yet aqueous-calibrated."
+  },
+  "384LDV_AQ_P2": {
+    "wells": 384,
+    "rows": 16,
+    "cols": 24,
+    "dispense_min_nL_aq": 2.5,
+    "dispense_max_nL_aq": 12000,
+    "dead_volume_uL_aq_lt": 3,
+    "effective_reservoir_uL": 12,
+    "x_offset": 1050,
+    "y_offset": -1050,
+    "notes": "Echo Qualified 384-well low dead volume (cyclic olefin copolymer), aqueous fluid class AQ_P2. Geometry/offsets shared with the 384LDV family; dead volume and reservoir inherited from the DMSO variant and not yet aqueous-calibrated."
+  },
+  "384PP_DMSO2": {
+    "wells": 384,
+    "rows": 16,
+    "cols": 24,
+    "dispense_min_nL_aq": 2.5,
+    "dispense_max_nL_aq": null,
+    "dead_volume_uL_aq_lt": 15,
+    "effective_reservoir_uL": 65,
+    "x_offset": 1050,
+    "y_offset": -1050,
+    "notes": "Echo Qualified 384-well polypropylene source, DMSO fluid class. Beckman 001-14555/14615/14618. Echo 550 compatible (uses 384PP insert)."
+  },
+  "384PP_AQ_BP2": {
+    "wells": 384,
+    "rows": 16,
+    "cols": 24,
+    "dispense_min_nL_aq": 2.5,
+    "dispense_max_nL_aq": null,
+    "dead_volume_uL_aq_lt": 15,
+    "effective_reservoir_uL": 65,
+    "x_offset": 1050,
+    "y_offset": -1050,
+    "notes": "Echo Qualified 384-well polypropylene source, aqueous fluid class AQ_BP2. Geometry/offsets shared with the 384PP family; dead volume and reservoir inherited from the DMSO variant and not yet aqueous-calibrated."
+  },
+  "384PP_AQ_CP": {
+    "wells": 384,
+    "rows": 16,
+    "cols": 24,
+    "dispense_min_nL_aq": 2.5,
+    "dispense_max_nL_aq": null,
+    "dead_volume_uL_aq_lt": 15,
+    "effective_reservoir_uL": 65,
+    "x_offset": 1050,
+    "y_offset": -1050,
+    "notes": "Echo Qualified 384-well polypropylene source, aqueous fluid class AQ_CP. Geometry/offsets shared with the 384PP family; dead volume and reservoir inherited from the DMSO variant and not yet aqueous-calibrated."
+  },
+  "384PP_AQ_GP2": {
+    "wells": 384,
+    "rows": 16,
+    "cols": 24,
+    "dispense_min_nL_aq": 2.5,
+    "dispense_max_nL_aq": null,
+    "dead_volume_uL_aq_lt": 15,
+    "effective_reservoir_uL": 65,
+    "x_offset": 1050,
+    "y_offset": -1050,
+    "notes": "Echo Qualified 384-well polypropylene source, aqueous fluid class AQ_GP2. Geometry/offsets shared with the 384PP family; dead volume and reservoir inherited from the DMSO variant and not yet aqueous-calibrated."
+  },
+  "384PP_AQ_SP2": {
+    "wells": 384,
+    "rows": 16,
+    "cols": 24,
+    "dispense_min_nL_aq": 2.5,
+    "dispense_max_nL_aq": null,
+    "dead_volume_uL_aq_lt": 15,
+    "effective_reservoir_uL": 65,
+    "x_offset": 1050,
+    "y_offset": -1050,
+    "notes": "Echo Qualified 384-well polypropylene source, aqueous fluid class AQ_SP2. Geometry/offsets shared with the 384PP family; dead volume and reservoir inherited from the DMSO variant and not yet aqueous-calibrated."
+  },
+  "1536LDV_DMSO": {
     "wells": 1536,
     "rows": 32,
     "cols": 48,
@@ -33,18 +105,6 @@
     "effective_reservoir_uL": 5.5,
     "x_offset": null,
     "y_offset": null,
-    "notes": "Echo Qualified 1536-well low dead volume (cyclic olefin copolymer). General working volume 1-5.5 uL. Beckman 001-6969/8768/7913. Echo 550 compatible (uses 384LDV/1536LDV insert). x/y offsets not yet calibrated."
-  },
-  "1536LDV_GNF10": {
-    "wells": 1536,
-    "rows": 32,
-    "cols": 48,
-    "dispense_min_nL_aq": 2.5,
-    "dispense_max_nL_aq": null,
-    "dead_volume_uL_aq_lt": 1,
-    "effective_reservoir_uL": 5.5,
-    "x_offset": null,
-    "y_offset": null,
-    "notes": "Echo Qualified 1536-well low dead volume (cyclic olefin copolymer), barcoded in GNF10 format. Physically identical to 1536LDV. Beckman 001-7752. Echo 550 compatible. x/y offsets not yet calibrated."
+    "notes": "Echo Qualified 1536-well low dead volume (cyclic olefin copolymer), DMSO fluid class. General working volume 1-5.5 uL. Beckman 001-6969/8768/7913. Echo 550 compatible (uses 384LDV/1536LDV insert). x/y offsets not yet calibrated."
   }
 }

@@ -1,5 +1,5 @@
 Sample Name,Source Plate Name,Source well,Destination Plate Barcode,destination well,Transfer Volume,Source Plate Type,Destination Plate Type,Destination Well X Offset,Destination Well Y Offset
-DMSO[0.0],SRC,H12,plate_1,B2,32.5,384LDV,Revvity_384_6007660,1050,-1050
-DMSO[0.0],SRC,H12,plate_1,A1,40.0,384LDV,Revvity_384_6007660,1050,-1050
-Dasatinib[10.0],SRC,A01,plate_1,B1,40.0,384LDV,Revvity_384_6007660,1050,-1050
-Imatinib[10.0],SRC,A02,plate_1,B2,7.5,384LDV,Revvity_384_6007660,1050,-1050
+DMSO[0.0],SRC,H12,plate_1,B2,32.5,384LDV_DMSO,Revvity_384_6007660,1050,-1050
+DMSO[0.0],SRC,H12,plate_1,A1,40.0,384LDV_DMSO,Revvity_384_6007660,1050,-1050
+Dasatinib[10.0],SRC,A01,plate_1,B1,40.0,384LDV_DMSO,Revvity_384_6007660,1050,-1050
+Imatinib[10.0],SRC,A02,plate_1,B2,7.5,384LDV_DMSO,Revvity_384_6007660,1050,-1050

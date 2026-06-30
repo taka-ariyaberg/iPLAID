@@ -43,7 +43,7 @@ def _config_echo() -> str:
         "user_name": "tester",
         "protocol_name": "blocked_minvol",
         "dispenser": "echo",
-        "sourceplate_type": "384LDV",
+        "sourceplate_type": "384LDV_DMSO",
         "target_plate_type": "Revvity_384_6007660",
         "dilution_solvent": "DMSO",
         "working_volume_ul": 40.0,

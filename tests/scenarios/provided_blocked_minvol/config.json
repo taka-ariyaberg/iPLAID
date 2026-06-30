@@ -3,7 +3,7 @@
   "protocol_name": "PROVIDED_BLOCKED_MINVOL_GOLDEN",
   "layout_file": "layout.csv",
   "dispenser": "echo",
-  "sourceplate_type": "384LDV",
+  "sourceplate_type": "384LDV_DMSO",
   "target_plate_type": "Revvity_384_6007660",
   "working_volume_ul": 40,
   "max_dmso_pct": 100.0,

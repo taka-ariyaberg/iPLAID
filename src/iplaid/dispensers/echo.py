@@ -65,7 +65,7 @@ class EchoDispenser:
         plate_specs_path="echo_source_plate_specs.json",
         target_plate_specs_path="echo_target_plate_specs.json",
         min_increment_nL=2.5,
-        default_sourceplate_type="384LDV",
+        default_sourceplate_type="384LDV_DMSO",
         default_target_plate_type="Revvity_384_6007660",
     )
 

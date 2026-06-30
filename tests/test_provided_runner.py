@@ -8,7 +8,7 @@ from iplaid.io import validate_config_dict, build_output_paths, find_project_roo
 def test_provided_runner_feasible_writes_protocol(tmp_path):
     root = find_project_root(None)
     cfg = validate_config_dict({
-        "dispenser": "echo", "sourceplate_type": "384LDV",
+        "dispenser": "echo", "sourceplate_type": "384LDV_DMSO",
         "target_plate_type": "Revvity_384_6007660",
         "protocol_name": "PROV", "user_name": "tester",
         "working_volume_ul": 40, "max_dmso_pct": 100.0,
@@ -50,7 +50,7 @@ def test_provided_runner_writes_source_plate_summary_artifact(tmp_path):
     the downloadable artifacts for provided-layout runs."""
     root = find_project_root(None)
     cfg = validate_config_dict({
-        "dispenser": "echo", "sourceplate_type": "384LDV",
+        "dispenser": "echo", "sourceplate_type": "384LDV_DMSO",
         "target_plate_type": "Revvity_384_6007660",
         "protocol_name": "PROV", "user_name": "tester",
         "working_volume_ul": 40, "max_dmso_pct": 100.0,

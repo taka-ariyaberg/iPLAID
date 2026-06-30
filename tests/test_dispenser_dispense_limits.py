@@ -34,8 +34,8 @@ def test_idot_min_is_per_plate_from_catalog():
 
 def test_echo_min_max_is_global_ignores_plate():
     disp, specs = _specs("echo")
-    ldv = get_source_plate_spec(specs, "384LDV")
-    pp = get_source_plate_spec(specs, "384PP")
+    ldv = get_source_plate_spec(specs, "384LDV_DMSO")
+    pp = get_source_plate_spec(specs, "384PP_DMSO2")
     assert disp.min_dispense_nL(ldv) == 2.5
     assert disp.min_dispense_nL(pp) == 2.5
     assert disp.max_dispense_nL(ldv) == 5000.0

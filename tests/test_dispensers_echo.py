@@ -52,7 +52,7 @@ def test_echo_dispenser_spec() -> None:
     disp = EchoDispenser()
     assert disp.spec.name == "echo"
     assert disp.spec.min_increment_nL == 2.5
-    assert disp.spec.default_sourceplate_type == "384LDV"
+    assert disp.spec.default_sourceplate_type == "384LDV_DMSO"
 
 
 def test_echo_registered() -> None:
@@ -64,11 +64,11 @@ def test_echo_load_plate_specs(tmp_path: Path) -> None:
     data_dir = tmp_path / "data"
     data_dir.mkdir()
     (data_dir / "echo_source_plate_specs.json").write_text(
-        '{"384LDV": {"x_offset": 1050, "y_offset": -1050, "dispense_min_nL": 2.5}}'
+        '{"384LDV_DMSO": {"x_offset": 1050, "y_offset": -1050, "dispense_min_nL": 2.5}}'
     )
     disp = EchoDispenser()
     specs = disp.load_plate_specs(tmp_path)
-    assert specs["384LDV"]["x_offset"] == 1050
+    assert specs["384LDV_DMSO"]["x_offset"] == 1050
 
 
 # ---- EchoDispenser.build_protocol ------------------------------------------
@@ -89,7 +89,7 @@ def test_echo_build_protocol_columns_and_format() -> None:
         "Source Well": ["A1", "A2", "A12"],
     })
     cfg = {
-        "sourceplate_type": "384LDV",
+        "sourceplate_type": "384LDV_DMSO",
         "target_plate_type": "Corning_384_3784",
     }
     source_specs = {"x_offset": 1050, "y_offset": -1050}
@@ -106,7 +106,7 @@ def test_echo_build_protocol_columns_and_format() -> None:
     assert list(out["Source well"]) == ["A01", "A02", "A12"]
     assert list(out["destination well"]) == ["B2", "B3", "B17"]
     assert list(out["Transfer Volume"]) == ["5.0", "12.5", "50.0"]
-    assert (out["Source Plate Type"] == "384LDV").all()
+    assert (out["Source Plate Type"] == "384LDV_DMSO").all()
     assert (out["Destination Well X Offset"] == 1050).all()
 
 
@@ -121,7 +121,7 @@ def test_echo_write_protocol_uses_utf8_no_bom_and_lf(tmp_path: Path) -> None:
         "Destination Plate Barcode": ["P1"],
         "destination well": ["B2"],
         "Transfer Volume": ["5.0"],
-        "Source Plate Type": ["384LDV"],
+        "Source Plate Type": ["384LDV_DMSO"],
         "Destination Plate Type": ["Corning_384_3784"],
         "Destination Well X Offset": [1050],
         "Destination Well Y Offset": [-1050],
@@ -157,7 +157,7 @@ def _good_echo_df() -> pd.DataFrame:
         "Destination Plate Barcode": ["P1"],
         "destination well": ["B2"],
         "Transfer Volume": ["5.0"],
-        "Source Plate Type": ["384LDV"],
+        "Source Plate Type": ["384LDV_DMSO"],
         "Destination Plate Type": ["Corning_384_3784"],
         "Destination Well X Offset": [1050],
         "Destination Well Y Offset": [-1050],
