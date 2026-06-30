@@ -1,0 +1,5 @@
+software,software_version,protocol_name,target_plate,target_well,source_plate,source_well,compound_name,solvent,compound_stock_concentration_mM,source_plate_concentration_mM,dispensed_volume_uL,target_well_volume_uL,requested_concentration_uM,achieved_concentration_uM,target_concentration_uM,dispense_role
+iPLAID,0.1.0,PROVIDED_DMSO_NORMALIZED_GOLDEN,plate_1,A01,SRC,H12,DMSO,DMSO,0.0,0.0,0.04,40.0,0.0,0.0,0.0,solvent_control
+iPLAID,0.1.0,PROVIDED_DMSO_NORMALIZED_GOLDEN,plate_1,B01,SRC,A1,Dasatinib,DMSO,10.0,10.0,0.04,40.0,10.0,10.0,10.0,compound
+iPLAID,0.1.0,PROVIDED_DMSO_NORMALIZED_GOLDEN,plate_1,B02,SRC,A2,Imatinib,DMSO,10.0,10.0,0.0075,40.0,2.0,1.875,1.875,compound
+iPLAID,0.1.0,PROVIDED_DMSO_NORMALIZED_GOLDEN,plate_1,B02,SRC,H12,DMSO,DMSO,0.0,0.0,0.0325,40.0,0.0,0.0,0.0,solvent_topup

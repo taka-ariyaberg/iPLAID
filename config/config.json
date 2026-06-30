@@ -7,7 +7,7 @@
   "source_layout_file": null,
   "sourceplate_type": "S.100 Plate",
   "target_plate_type": "MWP 384",
-  "working_volume_ul": 50,
+  "working_volume_ul": 40,
   "max_dmso_pct": 0.1,
   "solvent_caps_pct": null,
   "source_prep_overage_pct": 30,

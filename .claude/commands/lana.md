@@ -25,7 +25,7 @@ override. Collect:
 - **DMSO** control: replicate count, source well, source volume (≤ provider well capacity)
 - **stock tier / stock_filter** (which rack or stock_mM to draw from)
 - **selection rule** (default: first-N-per-MoA in source fill order; rest deferred to later plates)
-- dispenser, source plate type, target plate type, working volume (for the run-config reminder)
+- dispenser, source plate type, target plate type, final well volume (for the run-config reminder)
 
 Then **derive and state the well budget** and confirm it fits:
 `n_per_moa · |MoA| · replicates + dmso_replicates = usable_wells`. If it doesn't divide
@@ -53,6 +53,6 @@ in the `iplaid-test` Docker image, and returns only when **ALL CHECKS PASSED**.
 ## 6. Report back
 Relay the subagent's result: the four output paths, the validator summary (per-MoA counts,
 well budget), unmatched/missing/deferred compounds, name canonicalizations, and the
-run-config reminder (dispenser, source/target plate type, working volume, DMSO cap
+run-config reminder (dispenser, source/target plate type, final well volume, DMSO cap
 ≥ `max(target_uM)/stock_mM · 100 %`). Do not claim success unless the subagent reported
 `ALL CHECKS PASSED`.

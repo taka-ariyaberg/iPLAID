@@ -1,4 +1,4 @@
-import type { BootstrapResponse, DesignConfig, DesignJob, JobRecord, LayoutPreview, RunConfig, SolventFamily, ValidationResult } from "../types";
+import type { BootstrapResponse, DeviationPreview, DesignConfig, DesignJob, JobRecord, LayoutPreview, RunConfig, SolventFamily, ValidationResult } from "../types";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 
@@ -81,6 +81,27 @@ export const apiClient = {
     }
 
     return request<JobRecord>("/api/runs", {
+      method: "POST",
+      body: formData,
+    });
+  },
+
+  async previewRun(params: {
+    layoutFile: File;
+    metaFile: File | null;
+    config: RunConfig;
+    sourceLayoutFile?: File | null;
+  }): Promise<DeviationPreview> {
+    const formData = new FormData();
+    formData.append("layout_file", params.layoutFile);
+    if (params.metaFile) {
+      formData.append("meta_file", params.metaFile);
+    }
+    formData.append("config_json", JSON.stringify(params.config));
+    if (params.sourceLayoutFile) {
+      formData.append("source_layout_file", params.sourceLayoutFile);
+    }
+    return request<DeviationPreview>("/api/runs/preview", {
       method: "POST",
       body: formData,
     });

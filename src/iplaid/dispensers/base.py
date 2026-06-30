@@ -42,6 +42,16 @@ class Dispenser(Protocol):
 
     def max_dispense_nL(self, source_specs: dict) -> float: ...
 
+    def written_volume_uL(self, volume_uL: float) -> float:
+        """The numeric volume (µL) this dispenser's protocol CSV actually writes.
+
+        Protocol writers round volumes to the precision the machine reads, so the
+        physically-dispensed volume — and thus the achieved concentration — is
+        this value, not the raw computed one. iMETA and deviation reporting derive
+        from this so they can never disagree with the protocol.
+        """
+        ...
+
     def build_protocol(
         self,
         all_rows: pd.DataFrame,

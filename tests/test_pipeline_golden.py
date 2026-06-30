@@ -92,6 +92,15 @@ def test_echo_basic_byte_equal(tmp_path: Path, freeze_now) -> None:
     assert _read_bytes(result["paths"]["out_idot"]) == expected
 
 
+def test_echo_basic_imeta_byte_equal(tmp_path: Path, freeze_now) -> None:
+    """Echo iMETA (meta path) — locks the dispenser-aware achieved concentration.
+    A regression to the iDOT %05.2f formatter would change the recorded volumes
+    and concentrations and fail here."""
+    result = _run_golden("echo_basic", tmp_path)
+    expected = _read_bytes(SCENARIOS_DIR / "echo_basic" / "expected_imeta.csv")
+    assert _read_bytes(result["paths"]["out_imeta"]) == expected
+
+
 def test_echo_basic_source_prep_byte_equal(tmp_path: Path, freeze_now) -> None:
     """Echo source-prep TXT matches the echo_basic golden byte-for-byte."""
     src = SCENARIOS_DIR / "echo_basic"
@@ -234,6 +243,28 @@ def test_provided_basic_byte_equal(tmp_path: Path, freeze_now) -> None:
     )
     expected = _read_bytes(src / "expected_protocol.csv")
     assert _read_bytes(r["paths"]["out_idot"]) == expected
+
+
+def test_provided_dmso_normalized_imeta_byte_equal(tmp_path: Path, freeze_now) -> None:
+    """Echo iMETA (provided new-shape path) — the EXP01-style case. Locks the
+    truthful achieved concentration: requested 2.0 µM lands at 1.875 µM (7.5 nL),
+    NOT the 2.5 µM the old iDOT-formatter bug produced."""
+    src = SCENARIOS_DIR / "provided_dmso_normalized"
+    work = tmp_path / "provided_dmso_imeta"
+    work.mkdir()
+    shutil.copy(src / "layout.csv", work / "layout.csv")
+    cfg = json.loads((src / "config.json").read_text())
+    out_dir = work / "out"; out_dir.mkdir()
+    r = run_pipeline_with_inputs(
+        config=cfg,
+        layout_path=work / "layout.csv",
+        meta_path=None,
+        output_dir=out_dir,
+        include_source_prep=False,
+        source_layout_path=src / "source_layout.csv",
+    )
+    expected = _read_bytes(src / "expected_imeta.csv")
+    assert _read_bytes(r["paths"]["out_imeta"]) == expected
 
 
 def test_provided_escalation_byte_equal(tmp_path: Path, freeze_now) -> None:

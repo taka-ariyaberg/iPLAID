@@ -185,7 +185,7 @@ export function RunConfigPanel({
         </div>
 
         <NumericField
-          label="Working volume (uL)"
+          label="Final well volume (µL)"
           field="working_volume_ul"
           value={config.working_volume_ul}
           min={0}

@@ -205,15 +205,17 @@ Minimal example:
   "layout_file": "compound_layout_example.csv",
   "meta_file": "meta_example.csv",
   "dispenser": "idot",
+  "source_layout_file": null,
   "sourceplate_type": "S.100 Plate",
   "target_plate_type": "MWP 384",
-  "working_volume_ul": 50,
+  "working_volume_ul": 40,
   "max_dmso_pct": 0.1,
-  "source_prep_overage_pct": 0.3,
+  "solvent_caps_pct": null,
+  "source_prep_overage_pct": 30,
   "min_pipette_volume_uL": 1.0,
   "dilution_solvent": "DMSO",
-  "source_well_fill_pct": 0.7,
-  "standard_prep_volume_uL": 1000.0,
+  "source_well_fill_pct": 70,
+  "standard_prep_volume_uL": 100.0,
   "output_timestamp_format": "%y-%m-%d-%H-%M-%S"
 }
 ```
@@ -227,7 +229,7 @@ Important fields:
 | `meta_file` | File name under `inputs/meta/` for direct pipeline runs |
 | `sourceplate_type` | Must match a key in the selected dispenser's source plate specs file: `data/idot_source_plate_specs.json` (iDOT) or `data/echo_source_plate_specs.json` (Echo) |
 | `target_plate_type` | Must match an entry in the selected dispenser's target-plate catalog: `data/idot_target_plate_specs.json` (iDOT) or `data/echo_target_plate_specs.json` (Echo). The pipeline rejects mismatched (dispenser, target) pairs at config time. |
-| `working_volume_ul` | Assay working volume in µL |
+| `working_volume_ul` | **Final well volume** in µL — the total volume each destination well ends at (compound + carrier + any external bulk fill). It is the denominator for every target concentration, so achieved concentrations are only correct if the real final volume matches this. UI label: *Final well volume (µL)*. Default `40`. |
 | `max_dmso_pct` | Default maximum solvent percentage in a single destination well (`0.1` = 0.1 %). Standard cell-based assay tolerance. |
 | `solvent_caps_pct` | Optional per-solvent percentage limits, for example `{ "DMSO": 1.0, "Ethanol": 2.0 }` |
 
@@ -324,7 +326,7 @@ To add a 384-well plate not in the catalog above, append a new entry to [`data/e
 3. Upload a metadata CSV, or build one with the metadata creator.
 4. Inspect the previewed plate map.
 5. Adjust run settings: pick the **Dispenser** (iDOT / Echo), the **Source plate type** for that dispenser, and optionally upload a **Source plate layout** CSV (`source_plate, source_well, cmpdname, solvent, conc_mM, volume_uL`). When uploaded, it replaces the metadata file (mutual exclusion — the workbench prompts before swapping). The upload is validated immediately; invalid CSVs trigger a popup warning and the field stays empty.
-6. Submit the run.
+6. Click **Run iPLAID**. The confirmation panel is a true **pre-flight**: it dry-runs the real pipeline and shows, before anything commits, whether the targets are achievable on the dispenser's volume grid. Because dispensers quantize transfer volume (Echo to a 2.5 nL grid, iDOT to a 0.01 µL grid), exact target concentrations often aren't achievable — the panel lists each `requested → achievable` concentration with its deviation (amber above 5 %), and, when a run is blocked (e.g. a transfer exceeds the solvent cap), names the exact fix — including the minimum solvent-cap % required. It can also suggest a final well volume that lands the targets closer to the grid. Proceed or revise.
 7. Review results and download the dispenser-specific protocol CSV, liquids map CSV, iMETA CSV, and either the source-prep TXT or the source-plate summary TXT.
 
 ### Design workflow
@@ -374,9 +376,12 @@ The export includes:
 - source plate and well,
 - compound and solvent identity,
 - compound stock and source-plate concentration,
-- dispensed volume rounded the same way as the iDOT protocol CSV (Echo runs apply the dispenser's own 2.5 nL increment upstream, so the value here is identical to what the Echo CSV emits),
-- working volume and calculated target concentration,
+- **dispensed volume** — exactly what the selected dispenser writes to its protocol CSV, via each dispenser's `written_volume_uL` (iDOT: 2-decimal µL / 0.01 µL grid; Echo: 2.5 nL grid). iMETA and the protocol can never disagree.
+- **`requested_concentration_uM`** (the target asked for in that well) and **`achieved_concentration_uM`** (back-calculated from the dispensed volume — what the well actually reaches). `target_concentration_uM` is kept as an alias of *achieved* for backward compatibility.
+- the final well volume,
 - dispense role: `compound`, `solvent_topup`, or `solvent_control`.
+
+Because dispensers quantize volume, *achieved* often differs from *requested* (e.g. a 1.7 µM target from a 10 mM stock in 50 µL lands at 1.5 µM). This rounding is disclosed before the run in the confirmation panel and recorded here for the record.
 
 ### Web-app outputs
 
@@ -442,7 +447,8 @@ Key files:
 - `compose.yml`: docker compose service definitions; the `notebook` service requires `--profile notebook`
 - `scripts/start.sh`, `scripts/stop.sh`: launcher / shutdown wrappers around `docker compose` for the web app
 - `scripts/run_pipeline.py`: direct pipeline runner inside the container
-- `src/iplaid/imeta.py`: iMETA CSV export builder
+- `src/iplaid/imeta.py`: iMETA CSV export builder (dispenser-aware achieved concentration; requested/achieved columns)
+- `src/iplaid/deviations.py`: rounding-deviation summary + working-volume suggestion (pure helpers shared by the pre-run preview and the run result)
 - `src/iplaid/source_plate_layout.py`: pipette-friendly source-plate well-assignment algorithm (compounds row-by-row, ascending concentrations across columns, solvents reserved bottom-right; falls back to scatter or exclusion when the plate is over-packed)
 - `notebooks/iPLAID.ipynb`: interactive pipeline notebook
 - `backend/app/main.py`: API routes and frontend serving

@@ -46,6 +46,7 @@ from .dispensers import get_dispenser
 from .validators_preflight import PreflightAssessmentError, run_preflight_validation
 from . import source_plate_prep
 from .imeta import build_imeta_dataframe
+from .deviations import summarize_rounding_deviations
 from .provided_layout.runner import run_provided_layout_pipeline
 
 # Columns that unambiguously identify the new self-contained source-layout shape.
@@ -404,6 +405,7 @@ This run has {input_unique_pairs} unique compound/target pairs and {len(liquid_n
     # iMETA export: one row per final protocol dispense, including solvent top-ups.
     imeta_df = build_imeta_dataframe(df, all_rows, cfg)
     imeta_df.to_csv(paths["out_imeta"], index=False)
+    deviation_summary = summarize_rounding_deviations(imeta_df)
 
     # Validation via the dispenser
     preview_df, header_row_idx = disp.validate_export(
@@ -563,4 +565,5 @@ This run has {input_unique_pairs} unique compound/target pairs and {len(liquid_n
         "warnings": warnings_out,
         "excluded_compounds": excluded_compounds_out,
         "excluded_target_wells": excluded_target_wells_out,
+        "deviation_summary": deviation_summary,
     }

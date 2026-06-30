@@ -249,6 +249,39 @@ export type ExcludedTargetWell = {
   target_well: string;
 };
 
+export type DeviationRow = {
+  requested_uM: number;
+  achieved_uM: number;
+  deviation_pct: number;
+  n_wells: number;
+};
+
+export type WorkingVolumeSuggestion = {
+  working_volume_ul: number;
+  projected_max_deviation_pct: number;
+};
+
+export type DeviationPreview =
+  | {
+      ok: true;
+      threshold_pct: number;
+      max_deviation_pct: number;
+      threshold_exceeded: boolean;
+      deviations: DeviationRow[];
+      suggestion: WorkingVolumeSuggestion | null;
+      warnings?: string[];
+    }
+  | {
+      ok: false;
+      blocking_issues: string[];
+      blocking_hint?: string | null;
+      cap_recommendations?: Array<{
+        solvent: string;
+        configuredCapPct: number;
+        requiredCapPct: number;
+      }>;
+    };
+
 export type JobRecord = {
   jobId: string;
   status: RunStatus;

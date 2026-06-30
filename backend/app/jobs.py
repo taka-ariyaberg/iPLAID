@@ -207,6 +207,178 @@ class JobStore:
 
         return self.get_job(job_id)
 
+    def _target_well_capacity_uL(self, config: dict) -> float:
+        """Max well working volume for the chosen target plate, to bound the
+        working-volume suggestion scan. Falls back to a generous default."""
+        from src.iplaid.dispensers import get_dispenser
+
+        default = 150.0
+        try:
+            disp = get_dispenser(str(config.get("dispenser", "idot")))
+            path = self.repo_root / "data" / disp.spec.target_plate_specs_path
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            target = str(config.get("target_plate_type", ""))
+            spec = None
+            if isinstance(raw, dict):
+                spec = raw.get(target)
+            else:
+                spec = next((p for p in raw if p.get("id") == target or p.get("label") == target), None)
+            if not spec:
+                return default
+            cap = spec.get("well_capacity_uL")
+            if cap is None and isinstance(spec.get("plate_type_editor"), dict):
+                cap = spec["plate_type_editor"].get("well_capacity_uL")
+            return float(cap) if cap else default
+        except Exception:
+            return default
+
+    @staticmethod
+    def _current_solvent_cap_pct(config: dict) -> float | None:
+        caps = config.get("solvent_caps_pct") or {}
+        if "dmso" in caps:
+            return float(caps["dmso"])
+        if config.get("max_dmso_pct") is not None:
+            return float(config["max_dmso_pct"])
+        return None
+
+    def _blocking_response(self, assessment: dict, config: dict, fallback_msg: str) -> dict:
+        """Turn a preflight assessment into the modal's blocking payload: the
+        per-compound guidance messages, precise cap recommendations (meta path),
+        and one derived actionable hint that names the fix."""
+        issues = assessment.get("blockingIssues") or [fallback_msg]
+        cap_recs = assessment.get("capRecommendations") or []
+        kinds = sorted(
+            {d.get("kind") for d in assessment.get("details", []) if d.get("kind")}
+        )
+
+        hint: str | None = None
+        if cap_recs:
+            rec = cap_recs[0]
+            hint = (
+                f"Raise the {rec['solvent']} cap to at least "
+                f"{rec['requiredCapPct']:.3g}% (currently {rec['configuredCapPct']:.3g}%)."
+            )
+        elif "above_max" in kinds:
+            # Cap-binding above_max always yields a capRecommendation (handled
+            # above), so reaching here means the transfer exceeds the dispenser's
+            # hardware maximum even at the highest stock — raising the cap can't fix it.
+            hint = (
+                "Some transfers exceed the dispenser’s maximum volume even at your "
+                "highest-concentration stock. Use a higher-concentration stock or "
+                "lower the working volume."
+            )
+        elif "below_min" in kinds:
+            hint = (
+                "Some targets need less than the dispenser’s minimum droplet. "
+                "Use a lower-concentration stock or raise the target concentration."
+            )
+        elif "insufficient_volume" in kinds:
+            hint = (
+                "Some source wells don’t hold enough volume. Add volume to the "
+                "source plate, or reduce the number of target wells."
+            )
+
+        return {
+            "ok": False,
+            "blocking_issues": issues,
+            "cap_recommendations": cap_recs,
+            "blocking_hint": hint,
+        }
+
+    def preview_deviations(
+        self,
+        *,
+        layout_bytes: bytes,
+        layout_filename: str,
+        meta_bytes: bytes | None = None,
+        meta_filename: str | None = None,
+        config: dict,
+        source_layout_bytes: bytes | None = None,
+        source_layout_filename: str | None = None,
+    ) -> dict:
+        """Dry-run: run the REAL pipeline into a temp dir (no job, no artifacts
+        kept) and return the rounding-deviation summary + working-volume
+        suggestion. Identical code path to a real run, so the preview can never
+        diverge from what Proceed produces. Blocking infeasibility is reported."""
+        import tempfile
+
+        from src.iplaid.dispensers import get_dispenser
+        from src.iplaid.deviations import summarize_rounding_deviations, suggest_working_volume
+
+        if (meta_bytes is None) == (source_layout_bytes is None):
+            raise ValueError(
+                "Provide exactly one of meta_file or source_layout_file."
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            uploads = tmp_dir / "uploads"
+            outputs = tmp_dir / "outputs"
+            uploads.mkdir()
+            outputs.mkdir()
+
+            layout_path = uploads / (Path(layout_filename).name or "layout.csv")
+            layout_path.write_bytes(layout_bytes)
+            meta_path = None
+            if meta_bytes is not None:
+                meta_path = uploads / (Path(meta_filename or "meta.csv").name)
+                meta_path.write_bytes(meta_bytes)
+            source_layout_path = None
+            if source_layout_bytes is not None:
+                source_layout_path = uploads / (Path(source_layout_filename or "source_layout.csv").name)
+                source_layout_path.write_bytes(source_layout_bytes)
+
+            run_config = dict(config)
+            try:
+                result = run_pipeline_with_inputs(
+                    config=run_config,
+                    layout_path=layout_path,
+                    meta_path=meta_path,
+                    output_dir=outputs,
+                    include_source_prep=False,
+                    project_root=self.repo_root,
+                    source_layout_path=source_layout_path,
+                )
+            except (ProvidedLayoutPreflightError, PreflightAssessmentError) as exc:
+                # These carry a structured .assessment (per-compound messages with
+                # built-in guidance, kinds, and — meta path — precise cap
+                # recommendations). Surface it so the modal can tell the user what
+                # to fix, instead of just "N blocking issues".
+                return self._blocking_response(getattr(exc, "assessment", {}) or {}, run_config, str(exc))
+            except ValueError as exc:
+                # Other infeasibility (e.g. stockfinder cap message) — plain text.
+                return {"ok": False, "blocking_issues": [str(exc)], "blocking_hint": None, "cap_recommendations": []}
+
+            summary = result.get("deviation_summary") or summarize_rounding_deviations(result["imeta_df"])
+            suggestion = None
+            try:
+                disp = get_dispenser(str(run_config.get("dispenser", "idot")))
+                source_specs = result["source_specs"]
+                suggestion = suggest_working_volume(
+                    result["imeta_df"],
+                    current_volume_uL=float(run_config["working_volume_ul"]),
+                    dispenser=disp,
+                    min_nL=disp.min_dispense_nL(source_specs),
+                    max_nL=disp.max_dispense_nL(source_specs),
+                    max_well_volume_uL=self._target_well_capacity_uL(run_config),
+                )
+            except Exception:
+                suggestion = None
+
+            # Soft preflight warnings (e.g. "solvent used but no vehicle wells") —
+            # surfaced here so the confirm panel is the single preflight view.
+            warnings = (result.get("preflight_assessment") or {}).get("warnings") or []
+
+            return {
+                "ok": True,
+                "threshold_pct": summary["threshold_pct"],
+                "max_deviation_pct": summary["max_deviation_pct"],
+                "threshold_exceeded": summary["threshold_exceeded"],
+                "deviations": summary["deviations"],
+                "suggestion": suggestion,
+                "warnings": warnings,
+            }
+
     def get_job(self, job_id: str) -> dict:
         job_dir = self.jobs_root / job_id
         status_path = job_dir / "status.json"

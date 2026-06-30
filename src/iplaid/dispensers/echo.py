@@ -80,6 +80,14 @@ class EchoDispenser:
             (Path(project_root) / "data" / self.spec.plate_specs_path).read_text()
         )
 
+    def written_volume_uL(self, volume_uL: float) -> float:
+        """Echo protocol writes v*1000 as %.1f nL; mirror that exact precision.
+
+        Volumes are already on the 2.5 nL grid (apply_dispenser_increment), so
+        this is lossless for real rows and only collapses sub-0.1 nL float noise.
+        """
+        return round(float(volume_uL) * 1000.0, 1) / 1000.0
+
     def min_dispense_nL(self, source_specs: dict) -> float:
         """Global for the Echo model; source plate type is irrelevant."""
         return self.MIN_DISPENSE_NL

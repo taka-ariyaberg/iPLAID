@@ -62,4 +62,4 @@ the contract; follow it exactly.
 - `ALL CHECKS PASSED` confirmation + the validator summary (per-MoA counts, well budget).
 - Unmatched/missing compounds, deferred compounds, and any name canonicalizations.
 - The run-config reminder NOT in these files: dispenser, source plate type, target plate
-  type, working volume, and DMSO cap ≥ `max(target_uM)/stock_mM·100 %`.
+  type, final well volume, and DMSO cap ≥ `max(target_uM)/stock_mM·100 %`.

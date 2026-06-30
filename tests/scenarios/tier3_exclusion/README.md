@@ -11,4 +11,4 @@ Upload these in the iPLAID workbench (Dispenser: iDOT, Source plate: S.100 Plate
 
 - `layout.csv` — target plate wells with compounds + target concentrations
 - `meta.csv` — compound metadata (`highest_stock_mM=1000` for all real compounds, plus a `DMSO,0,DMSO` control row)
-- `config.json` — iDOT run config matching `config/config.template.json` (working volume 50 µL, max DMSO 0.1%)
+- `config.json` — iDOT run config (final well volume 50 µL, max DMSO 0.1%); fixed for this fixture, independent of the `config/config.template.json` default (40 µL)

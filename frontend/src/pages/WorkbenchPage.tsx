@@ -12,6 +12,7 @@ import { DesignPanel } from "../components/design/DesignPanel";
 import { defaultDesignConfig } from "../components/design/designUtils";
 import { apiClient } from "../services/apiClient";
 import type {
+  DeviationPreview,
   LayoutPreview,
   RunConfig,
   TargetPlateDefinition,
@@ -136,6 +137,9 @@ export function WorkbenchPage() {
   // Held separately from the page-level errorMessage banner so the user gets
   // a hard-to-miss popup when the format is wrong (banner can be missed).
   const [sourceLayoutWarning, setSourceLayoutWarning] = useState<string | null>(null);
+  const [deviationPreview, setDeviationPreview] = useState<DeviationPreview | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   // Per-solvent carrier caps. `solventFamilies` and `selectedSolventKey` are
   // workbench-session view-state — persisted via useWorkbenchField so the
   // Solvent dropdown survives a run -> results -> back-to-workbench round-
@@ -596,6 +600,52 @@ export function WorkbenchPage() {
     }
   }
 
+  async function fetchPreview(configOverride?: RunConfig) {
+    const cfg = configOverride ?? config;
+    if (!cfg) return;
+    if (!metaFile && !sourceLayoutFile) return;
+    const activeLayoutFile = workingPreview ? previewToCSVFile(workingPreview) : layoutFile;
+    if (!activeLayoutFile) return;
+    setPreviewLoading(true);
+    setPreviewError(null);
+    try {
+      const result = await apiClient.previewRun({
+        layoutFile: activeLayoutFile,
+        metaFile,
+        config: cfg,
+        sourceLayoutFile,
+      });
+      setDeviationPreview(result);
+    } catch (err) {
+      setDeviationPreview(null);
+      setPreviewError(err instanceof Error ? err.message : "Preview failed");
+    } finally {
+      setPreviewLoading(false);
+    }
+  }
+
+  function handleOpenConfirmRun() {
+    if (!(layoutFile && (metaFile || sourceLayoutFile) && config && preview)) return;
+    setDeviationPreview(null);
+    setPreviewError(null);
+    setShowConfirmRun(true);
+    void fetchPreview();
+  }
+
+  function handleCloseConfirmRun() {
+    setShowConfirmRun(false);
+    setDeviationPreview(null);
+    setPreviewError(null);
+    setPreviewLoading(false);
+  }
+
+  function handleApplyWorkingVolume(volumeUl: number) {
+    if (!config) return;
+    const next: RunConfig = { ...config, working_volume_ul: volumeUl };
+    setConfig(next);
+    void fetchPreview(next);
+  }
+
   async function handleConfirmRun() {
     if (!config) return;
     if (!metaFile && !sourceLayoutFile) return;
@@ -808,7 +858,7 @@ export function WorkbenchPage() {
             processing={processing}
             canProcess={Boolean(layoutFile && (metaFile || sourceLayoutFile) && preview)}
             onConfigChange={handleConfigChange}
-            onProcess={() => { if (layoutFile && (metaFile || sourceLayoutFile) && config && preview) setShowConfirmRun(true); }}
+            onProcess={handleOpenConfirmRun}
             sourceLayoutFile={sourceLayoutFile}
             onSourceLayoutFileChange={(f) => void applySourceLayoutUpload(f)}
             solventFamilies={solventFamilies}
@@ -827,8 +877,12 @@ export function WorkbenchPage() {
           sourcePlateType={config?.sourceplate_type}
           solventFamilies={solventFamilies}
           solventCaps={config?.solvent_caps_pct}
+          deviationPreview={deviationPreview}
+          previewLoading={previewLoading}
+          previewError={previewError}
+          onApplyWorkingVolume={handleApplyWorkingVolume}
           onConfirm={handleConfirmRun}
-          onClose={() => setShowConfirmRun(false)}
+          onClose={handleCloseConfirmRun}
         />
       )}
 

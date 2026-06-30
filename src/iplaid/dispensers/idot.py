@@ -178,6 +178,10 @@ class IDotDispenser:
         import json
         return json.loads((Path(project_root) / "data" / self.spec.plate_specs_path).read_text())
 
+    def written_volume_uL(self, volume_uL: float) -> float:
+        """iDOT protocol writes %05.2f µL — a 0.01 µL grid."""
+        return float(format_protocol_volume_ul(float(volume_uL)))
+
     def min_dispense_nL(self, source_specs: dict) -> float:
         """Per-plate: orifice size sets the minimum droplet. From the catalog."""
         return float(source_specs["dispense_min_nL_aq"])

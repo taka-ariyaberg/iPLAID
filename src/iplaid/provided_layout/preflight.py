@@ -16,7 +16,7 @@ class ProvidedLayoutPreflightError(ValueError):
                          f"{'' if n == 1 else 's'}.")
 
 
-def build_assessment(failures: list) -> dict:
+def build_assessment(failures: list, cap_recommendations: list | None = None) -> dict:
     # Shape parity with the meta path's PreflightAssessment. The shared frontend
     # ResultsPage renderer reads assessment.summary.{uniqueCompoundTargets,
     # solventFamilyCount}, .warnings, .requirements, .capRecommendations,
@@ -37,7 +37,7 @@ def build_assessment(failures: list) -> dict:
         "blockingIssueCount": n,
         "blockingIssues": [f.message for f in failures],
         "requirements": [],
-        "capRecommendations": [],
+        "capRecommendations": cap_recommendations or [],
         "solventFamilies": [],
         "details": [
             {
@@ -52,6 +52,6 @@ def build_assessment(failures: list) -> dict:
     }
 
 
-def raise_if_infeasible(failures: list) -> None:
+def raise_if_infeasible(failures: list, cap_recommendations: list | None = None) -> None:
     if failures:
-        raise ProvidedLayoutPreflightError(build_assessment(failures))
+        raise ProvidedLayoutPreflightError(build_assessment(failures, cap_recommendations))

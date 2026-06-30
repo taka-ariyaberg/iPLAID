@@ -24,6 +24,7 @@ from ..normalization import (
 )
 from ..output import build_compound_and_topup_rows, DISPENSE_SORT_BY, DISPENSE_SORT_ASCENDING
 from ..imeta import build_imeta_dataframe
+from ..deviations import summarize_rounding_deviations
 from ..dispensers import get_dispenser
 from .. import source_plate_prep
 from .allocation import (
@@ -54,9 +55,11 @@ def run_provided_layout_pipeline(*, root, cfg, layout_path, source_layout_path,
     compound_mask = ~df["is_solvent_control"].fillna(False).astype(bool)
     failures = []
     assignments = []
+    cap_recs_by_solvent: dict = {}
     for cpd_key, group in df.loc[compound_mask].groupby(df["cmpdname"].map(label_key)):
         solvent_name = clean_label(group["solvent"].iloc[0])
-        cap_uL = float(get_solvent_cap_pct(cfg, solvent_name)) / 100.0 * final_volume_uL
+        configured_cap_pct = float(get_solvent_cap_pct(cfg, solvent_name))
+        cap_uL = configured_cap_pct / 100.0 * final_volume_uL
         c = Constraints(min_nL=min_nL, max_nL=max_nL, increment_nL=increment_nL,
                         final_volume_uL=final_volume_uL, cap_uL=cap_uL)
         demands = [CompoundDemand(str(r.plateID), remove_leading_zero(str(r.well)), float(r.CONCuM))
@@ -65,7 +68,21 @@ def run_provided_layout_pipeline(*, root, cfg, layout_path, source_layout_path,
                                        stocks_by_cpd.get(cpd_key, []), c)
         assignments.extend(res.assignments)
         failures.extend(res.failures)
-    raise_if_infeasible(failures)
+        # Exact cap recommendation: smallest cap that fits the largest cap-binding
+        # transfer for this solvent family (mirrors the meta path's shape).
+        for f in res.failures:
+            if f.kind == "above_max" and f.required_uL is not None and final_volume_uL > 0:
+                required_cap_pct = f.required_uL / final_volume_uL * 100.0
+                key = label_key(solvent_name)
+                prev = cap_recs_by_solvent.get(key)
+                if prev is None or required_cap_pct > prev["requiredCapPct"]:
+                    cap_recs_by_solvent[key] = {
+                        "solvent": solvent_name,
+                        "configuredCapPct": configured_cap_pct,
+                        "requiredCapPct": required_cap_pct,
+                    }
+    cap_recommendations = [cap_recs_by_solvent[k] for k in sorted(cap_recs_by_solvent)]
+    raise_if_infeasible(failures, cap_recommendations)
 
     df["Target Plate"] = df["plateID"].astype(str)
     df["Target Well"] = df["well"].astype(str).map(remove_leading_zero)
@@ -147,6 +164,7 @@ def run_provided_layout_pipeline(*, root, cfg, layout_path, source_layout_path,
     disp.write_liquids(liquid_table_export, paths["out_liquids"])
     imeta_df = build_imeta_dataframe(df, all_rows, cfg)
     imeta_df.to_csv(paths["out_imeta"], index=False)
+    deviation_summary = summarize_rounding_deviations(imeta_df)
     preview_df, header_row_idx = disp.validate_export(
         paths["out_idot"], protocol_name=str(cfg["protocol_name"]), user_name=str(cfg["user_name"])
     )
@@ -219,4 +237,5 @@ def run_provided_layout_pipeline(*, root, cfg, layout_path, source_layout_path,
         "source_prep_instructions": source_prep_instructions,
         "source_layout_provided": True, "warnings": [], "excluded_compounds": [],
         "excluded_target_wells": [],
+        "deviation_summary": deviation_summary,
     }

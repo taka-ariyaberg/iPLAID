@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from .output import format_protocol_volume_ul
+from .dispensers import get_dispenser
 
 _SOFTWARE = "iPLAID"
 _SOFTWARE_VERSION = "0.1.0"
@@ -23,6 +23,8 @@ IMETA_COLUMNS = [
     "source_plate_concentration_mM",
     "dispensed_volume_uL",
     "target_well_volume_uL",
+    "requested_concentration_uM",
+    "achieved_concentration_uM",
     "target_concentration_uM",
     "dispense_role",
 ]
@@ -37,8 +39,14 @@ def _parse_liquid_name(liquid_name: object) -> tuple[str, float]:
     return compound, float(stock_text)
 
 
-def _protocol_volume_as_float(volume_ul: object) -> float:
-    return float(format_protocol_volume_ul(float(volume_ul)))
+def _requested_uM(layout_row: pd.Series) -> float:
+    """Original target concentration. apply_dispenser_increment records
+    CONCuM_requested for rounded (Echo) runs; iDOT is a no-op, so fall back to
+    CONCuM (which still equals the requested target for that path)."""
+    requested = layout_row.get("CONCuM_requested")
+    if requested is None or pd.isna(requested):
+        return float(layout_row["CONCuM"])
+    return float(requested)
 
 
 def build_imeta_dataframe(
@@ -70,6 +78,9 @@ def build_imeta_dataframe(
 
     protocol_name = str(config.get("protocol_name", ""))
     working_volume_ul = float(config.get("working_volume_ul", 0))
+    # The dispenser owns how its protocol rounds volume; iMETA must match it so
+    # the recorded volume/concentration never disagree with the protocol CSV.
+    dispenser = get_dispenser(str(config.get("dispenser", "idot")))
 
     layout_by_target: dict[tuple[str, str], pd.Series] = {
         (str(row["Target Plate"]), str(row["Target Well"])): row
@@ -90,7 +101,10 @@ def build_imeta_dataframe(
                 f"matching layout row: {target_plate} / {target_well_protocol}"
             )
 
-        protocol_volume_ul = _protocol_volume_as_float(dispense["Volume [uL]"])
+        # The volume the dispenser's protocol actually writes — the basis for the
+        # truly-achieved concentration (was previously the iDOT %05.2f formatter,
+        # which corrupted nL-scale Echo volumes).
+        protocol_volume_ul = dispenser.written_volume_uL(float(dispense["Volume [uL]"]))
         is_layout_liquid = str(layout_row["Liquid Name"]) == liquid_name
         is_solvent_control = bool(layout_row.get("is_solvent_control", False))
 
@@ -99,7 +113,8 @@ def build_imeta_dataframe(
             compound_name = str(layout_row["cmpdname"])
             solvent = str(layout_row["solvent"])
             compound_stock_mM = float(layout_row["highest_stock_mM"])
-            target_concentration_uM = (
+            requested_concentration_uM = _requested_uM(layout_row)
+            achieved_concentration_uM = (
                 liquid_stock_mM * 1000.0 * protocol_volume_ul / working_volume_ul
                 if working_volume_ul else 0.0
             )
@@ -108,13 +123,15 @@ def build_imeta_dataframe(
             compound_name = str(layout_row["cmpdname"])
             solvent = str(layout_row["solvent"])
             compound_stock_mM = 0.0
-            target_concentration_uM = 0.0
+            requested_concentration_uM = 0.0
+            achieved_concentration_uM = 0.0
         else:
             dispense_role = "solvent_topup"
             compound_name = liquid_compound
             solvent = liquid_compound
             compound_stock_mM = 0.0
-            target_concentration_uM = 0.0
+            requested_concentration_uM = 0.0
+            achieved_concentration_uM = 0.0
 
         rows.append({
             "software":                        _SOFTWARE,
@@ -130,7 +147,9 @@ def build_imeta_dataframe(
             "source_plate_concentration_mM":   liquid_stock_mM,
             "dispensed_volume_uL":             protocol_volume_ul,
             "target_well_volume_uL":           working_volume_ul,
-            "target_concentration_uM":         target_concentration_uM,
+            "requested_concentration_uM":      requested_concentration_uM,
+            "achieved_concentration_uM":       achieved_concentration_uM,
+            "target_concentration_uM":         achieved_concentration_uM,
             "dispense_role":                   dispense_role,
         })
 

@@ -89,6 +89,148 @@
   line-height: 1.45;
 }
 
+/* ── Deviation disclosure ────────────────────────────────────────────────── */
+
+.confirm-deviation {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.confirm-deviation.is-loading,
+.confirm-deviation.is-info,
+.confirm-deviation.is-ok {
+  color: var(--icell-text-muted);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.confirm-deviation.is-warn {
+  border-color: rgba(251, 191, 36, 0.3);
+  background: rgba(251, 191, 36, 0.08);
+  color: #fbbf24;
+}
+
+.confirm-deviation.is-blocking {
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.1);
+  color: #f87171;
+}
+
+.confirm-deviation-title {
+  margin: 0 0 0.5rem;
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.confirm-deviation-fix {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+  color: #fca5a5;
+  line-height: 1.45;
+}
+
+.confirm-deviation-details summary {
+  cursor: pointer;
+  color: rgba(248, 113, 113, 0.85);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.confirm-deviation-details ul {
+  margin: 0.4rem 0 0;
+  max-height: 9rem;
+  overflow-y: auto;
+}
+
+.confirm-deviation-details li {
+  margin-bottom: 0.3rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.confirm-deviation ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.confirm-deviation-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.25rem 0 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.confirm-deviation-table th,
+.confirm-deviation-table td {
+  text-align: right;
+  padding: 0.18rem 0.4rem;
+  font-size: 0.82rem;
+}
+
+.confirm-deviation-table th {
+  color: var(--icell-text-muted);
+  font-weight: 600;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.confirm-deviation-table td:first-child,
+.confirm-deviation-table th:first-child {
+  text-align: left;
+}
+
+.confirm-deviation-table tr.is-over td {
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+.confirm-deviation-max {
+  margin: 0;
+  font-weight: 600;
+}
+
+.confirm-deviation-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--icell-text);
+  font-size: 0.82rem;
+}
+
+.confirm-deviation-suggestion span {
+  flex: 1;
+}
+
+.confirm-deviation-apply {
+  appearance: none;
+  white-space: nowrap;
+  border: 1px solid rgba(129, 140, 248, 0.4);
+  background: rgba(129, 140, 248, 0.14);
+  color: #a5b4fc;
+  padding: 0.4rem 0.7rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.confirm-deviation-apply:hover {
+  background: rgba(129, 140, 248, 0.24);
+  border-color: rgba(129, 140, 248, 0.6);
+}
+
+.confirm-deviation-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  color: rgba(251, 191, 36, 0.85);
+}
+
 .confirm-modal-footer {
   display: flex;
   gap: 0.6rem;

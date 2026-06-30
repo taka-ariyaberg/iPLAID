@@ -179,6 +179,66 @@ class TestBuildImetaDataframe:
         assert len(df) == 0
         assert list(df.columns) == IMETA_COLUMNS
 
+    def test_idot_records_requested_and_achieved_columns(self):
+        # iDOT rounds via %05.2f uL: DRUG_LOW requested 3.0 uM, vol 0.012 -> 0.01
+        # uL -> achieved 2.5 uM. Both must be recorded; target == achieved alias.
+        df = build_imeta_dataframe(_make_layout_df(), _make_dispense_rows(), _CONFIG)
+        row = df.loc[df["compound_name"] == "DRUG_LOW"].iloc[0]
+        assert row["requested_concentration_uM"] == pytest.approx(3.0)
+        assert row["achieved_concentration_uM"] == pytest.approx(2.5)
+        assert row["target_concentration_uM"] == pytest.approx(2.5)
+
+
+def _echo_layout_df() -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            {
+                "plateID": "P1", "well": "B02", "Target Plate": "P1", "Target Well": "B2",
+                "cmpdname": "X", "CONCuM": 1.5, "CONCuM_requested": 1.7,
+                "stock_conc_mM": 10.0, "highest_stock_mM": 10.0, "solvent": "DMSO",
+                "Volume [uL]": 0.0075, "Liquid Name": "[X][10.0]", "is_solvent_control": False,
+            },
+        ]
+    )
+
+
+def _echo_dispense_rows() -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            {
+                "Target Plate": "P1", "Target Well": "B2", "Liquid Name": "[X][10.0]",
+                "Volume [uL]": 0.0075, "Source Plate": "SRC", "Source Well": "B1",
+            },
+        ]
+    )
+
+
+class TestEchoImetaAccuracy:
+    """The fix: Echo iMETA must reflect the true 2.5 nL-grid volume, not the iDOT
+    %05.2f-uL rounding that previously corrupted it (0.0075 -> 0.01 -> 2.0 uM)."""
+
+    cfg = {"protocol_name": "P", "working_volume_ul": 50.0, "dispenser": "echo"}
+
+    def test_achieved_concentration_from_true_volume_not_idot_grid(self):
+        df = build_imeta_dataframe(_echo_layout_df(), _echo_dispense_rows(), self.cfg)
+        row = df.iloc[0]
+        # 10 mM * 1000 * 0.0075 uL / 50 uL = 1.5 uM (NOT the buggy 2.0).
+        assert row["achieved_concentration_uM"] == pytest.approx(1.5)
+        assert row["target_concentration_uM"] == pytest.approx(1.5)
+        assert row["requested_concentration_uM"] == pytest.approx(1.7)
+        assert row["dispensed_volume_uL"] == pytest.approx(0.0075)
+
+    def test_imeta_volume_equals_protocol_volume(self):
+        from iplaid.dispensers import get_dispenser
+        echo = get_dispenser("echo")
+        df = build_imeta_dataframe(_echo_layout_df(), _echo_dispense_rows(), self.cfg)
+        # iMETA's reported volume must equal what the Echo protocol writes.
+        assert df.iloc[0]["dispensed_volume_uL"] == pytest.approx(
+            echo.written_volume_uL(0.0075)
+        )
+
+
+class TestBuildImetaDataframeMissingRow:
     def test_missing_layout_row_is_blocking_error(self):
         dispense_rows = pd.DataFrame(
             [

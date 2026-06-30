@@ -114,5 +114,5 @@ has fewer than `n_per_moa` eligible. Unselected compounds are reported as deferr
   → hard error when `usable_wells` is given.
 
 ## Run-config NOT produced here (set in the workbench)
-dispenser, source plate type, target plate type, working volume, and the DMSO cap
+dispenser, source plate type, target plate type, final well volume, and the DMSO cap
 (must be ≥ `max(target_uM)/stock_mM·100` %, e.g. 13.3 µM from 10 mM ⇒ ≥ 0.133 %).

@@ -154,7 +154,9 @@ def _summarize_failures(compound, undispensed, stocks, wells_by_conc, c, hi_nL, 
             if v_high < c.min_nL:
                 below_min.append(demand)
             else:
-                above_max.append(demand)
+                # Keep the smallest feasible transfer (highest stock) so we can tell
+                # cap-binding (raising the cap fixes it) from hardware-max-binding.
+                above_max.append((demand, v_high))
 
     if below_min:
         wells = [d.target_well for d in below_min]
@@ -168,13 +170,21 @@ def _summarize_failures(compound, undispensed, stocks, wells_by_conc, c, hi_nL, 
             undispensed_wells=wells,
         ))
     if above_max:
-        wells = [d.target_well for d in above_max]
+        wells = [d.target_well for d, _ in above_max]
+        # Cap-binding demands fit the hardware max but exceed the solvent cap —
+        # raising the cap to cover the largest required transfer makes them
+        # feasible. required_uL carries that volume so the runner can derive the
+        # exact required cap %. None ⇒ even the hardware max is exceeded (a
+        # higher-concentration stock is the only fix).
+        cap_binding = [v for _, v in above_max if v <= c.max_nL + 1e-9]
+        required_uL = (max(cap_binding) / 1000.0) if cap_binding else None
         result.failures.append(CompoundFailure(
             compound=compound, kind="above_max",
             message=(f'{compound}: target requires more volume than allowed even from your '
                      f'lowest stock ({lowest:g} mM) — exceeds the dispenser max / solvent cap. '
                      f'{len(wells)} target well(s) affected. Provide a higher-concentration '
                      f'stock or raise the solvent cap.'),
+            required_uL=required_uL,
             undispensed_wells=wells,
         ))
     if volume_short:
