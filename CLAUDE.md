@@ -25,19 +25,6 @@ Run `/end-session`. It updates `Current.md`, appends a 5-line note to `Sessions/
 
 ---
 
-## Agent Model Override Rubric
-User agents (`~/.claude/agents/`) have sensible default `model:`. Override at dispatch when:
-
-| Override | When |
-|---|---|
-| `reviewer` → `model: opus` | Security-critical diffs, auth/crypto, architectural reviews |
-| `planner` → `model: sonnet` | Trivial CRUD plan, single-file change, no novel design |
-| `executor` → `model: opus` | Plan involves subtle reasoning per step (rare) |
-
-Default models otherwise. Trust the skills — don't add a routing table here.
-
----
-
 ## Setup / Quick Run
 
 Docker only (no host Python/Node/MiniZinc required). Canonical launcher is the wrapper script:
@@ -91,9 +78,3 @@ scripts/stop.sh            # stop + remove containers (volumes preserved)
 - Source-plate algorithm warnings flow on `liquid_table.attrs["scatter_warnings"]` / `["excluded_compounds"]` (pandas sideband), then onto `result["warnings"]` (unified soft+loud list) and `result["excluded_compounds"]` / `result["excluded_target_wells"]` for the frontend. The pipeline filters `all_rows` by liquid-name membership BEFORE the source-well merge in `attach_and_sort_dispense_rows` so Tier 3 exclusions never leak NaN into the protocol — don't move that filter
 - Frontend bundle is baked into the Docker image at build time; the `compose.override.yml` (gitignored) only bind-mounts Python. **Rebuild after any frontend change**: `scripts/start.sh --build`, then hard-refresh the browser
 - Per-solvent carrier caps in CLI/notebook runs: add `solvent_caps_pct` to `config/config.json` as a map of `{solvent_key: max_pct}` (e.g. `{"dmso": 0.1, "water": 5.0}`) for runs with multiple solvent families. When `null` (default), iPLAID applies the legacy single `max_dmso_pct` to every family. The web workbench writes this map automatically; the CLI/notebook path requires editing the JSON.
-
----
-
-## Reference
-- Skill descriptions: `~/claude-workspace/claude-steroid/skills/`
-- Anti-patterns: `~/claude-workspace/claude-steroid/rules/anti-patterns.md`
